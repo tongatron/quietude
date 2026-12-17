@@ -50,7 +50,7 @@ Only Docker is needed for the firmware; the DSP tests need only a C compiler.
 ```sh
 tests/run.sh          # the noise and the analyser, on this computer
 ./fm1 dev             # http://localhost:8000: the emulator, rebuilds when you save
-./fm1 build           # build/fruscio-0.1.fwsc and the site in build/web
+./fm1 build           # build/fruscio-0.2.fwsc and the site in build/web
 ```
 
 `CLAUDE.md` is the working agreement for Claude Code (and a short map for people): the chip's rules, what "done"
@@ -65,7 +65,7 @@ Read `docs/foma.md` ("Commands" and "When it goes wrong") first: it also covers 
 
 ## Not built yet
 
-Key lock (REC held): the only item left on the roadmap.
+Nothing: every item of the design page's roadmap is built. What is left is listening, tuning, and measuring the CPU on the chip.
 See `docs/design.html`.
 
 ## License

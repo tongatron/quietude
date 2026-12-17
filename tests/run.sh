@@ -62,7 +62,11 @@ $CC $CFLAGS tests/tone_test.c src/dsp/tone.c src/dsp/texture.c src/dsp/noise.c s
 $CC $CFLAGS tests/scenes_test.c src/ui/scenes.c -o "$OUT/scenes_test"
 "$OUT/scenes_test"
 
-# 8. Night mode.
+# 8. Key lock.
+$CC $CFLAGS tests/keylock_test.c src/ui/keylock.c -o "$OUT/keylock_test"
+"$OUT/keylock_test"
+
+# 9. Night mode.
 $CC $CFLAGS tests/night_test.c src/ui/night.c -o "$OUT/night_test"
 "$OUT/night_test"
 echo "all tests passed"

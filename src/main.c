@@ -12,6 +12,7 @@
  *   KEYS     the first eight white keys (F3 .. F4) play scenes: the factory's, or the user's after SEL
  *   SEL      switches between the factory's and the user's scenes
  *   SAVE     then a scene key: store the present sound in that user slot
+ *   REC      held 2 s: lock the panel (MASTER still works); held again: unlock
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
  *   MASTER   the FM-1's volume (the platform applies it; the screen shows it)
@@ -21,6 +22,7 @@
 #include "dsp/engine.h"
 #include "dsp/sleeptimer.h"
 #include "fm1.h"
+#include "ui/keylock.h"
 #include "ui/night.h"
 #include "ui/scenes.h"
 #include "ui/spectrum.h"
@@ -53,6 +55,7 @@ static int8_t save_armed; /* SAVE was pressed: the next scene key stores */
  * the engine glides to every new value, so nothing clicks. */
 static sleeptimer_t timer; /* loop() only */
 static night_t night;     /* loop() only */
+static keylock_t lock;    /* loop() only */
 static engine_t eng;
 static engine_params_t pbuf[2];
 static volatile uint8_t pidx;
@@ -128,6 +131,7 @@ static void draw_bottom(const sleeptimer_t *t, int play) {
   s[i] = 0;
   text(8, SLEEP_Y, s, saved.texture != TEX_NONE ? ACCENT : DIM, FONT_SMALL);
   if (t->idx == 0) {
+    text(SCREEN_W - 8 - text_width("SLEEP OFF", FONT_SMALL), SLEEP_Y, "SLEEP OFF", DIM, FONT_SMALL);
     return;
   }
   char z[20] = "SLEEP ";
@@ -156,7 +160,11 @@ static void draw_status(int play, int fade_pct, const sleeptimer_t *timer) {
     master[8 + i] = 0;
   }
   rect(0, STATUS_Y, SCREEN_W, text_height(FONT_SMALL), BLACK);
-  text(8, STATUS_Y, play ? (fade_pct < 100 ? "FADING IN" : "PLAYING") : (fade_pct > 0 ? "FADING OUT" : "STOPPED"), play ? ACCENT : DIM, FONT_SMALL);
+  if (lock.on) {
+    text(8, STATUS_Y, "LOCKED", WHITE, FONT_SMALL);
+  } else {
+    text(8, STATUS_Y, play ? (fade_pct < 100 ? "FADING IN" : "PLAYING") : (fade_pct > 0 ? "FADING OUT" : "STOPPED"), play ? ACCENT : DIM, FONT_SMALL);
+  }
   text(SCREEN_W - 8 - text_width(master, FONT_SMALL), STATUS_Y, master, DIM, FONT_SMALL);
   draw_bottom(timer, play);
 }
@@ -196,6 +204,11 @@ static int accel(int e, int32_t detents) {
   detents = detents > 3 ? 3 : detents < -3 ? -3 : detents; /* never a jump, however many clicks arrive in one pass */
   return detents * (dt < 25 ? 4 : dt < 60 ? 2 : 1);
 }
+
+/* The panel as the sound sees it: nothing while it is locked */
+static int btn_p(int b) { return !lock.on && button_pressed(b); }
+static int key_p(int k) { return !lock.on && key_pressed(k); }
+static int32_t enc_in(int e) { return lock.on ? 0 : encoder(e); }
 
 static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -267,6 +280,7 @@ void setup(void) {
   pbuf[pidx ^ 1] = pbuf[pidx]; /* both buffers start the same */
 
   night_init(&night);
+  keylock_init(&lock);
   draw_all();
   draw_status(0, 0, &timer);
   print("fruscio: up");
@@ -300,7 +314,10 @@ void loop(void) {
   if (touched) {
     night_touch(&night, now);
   }
-  night_home(&night, button_held(BTN_HOME), now);
+  if (keylock_update(&lock, button_held(BTN_REC), now)) {
+    drawn_fade = -1; /* the status row says LOCKED or not */
+  }
+  night_home(&night, !lock.on && button_held(BTN_HOME), now);
   int lit = night_lit(&night, now);
   if (lit && !screen_lit) {
     draw_all();
@@ -314,16 +331,16 @@ void loop(void) {
   screen_lit = lit;
 
   /* panel */
-  if (button_pressed(BTN_PLAY)) {
+  if (btn_p(BTN_PLAY)) {
     play = !play;
     if (play) {
       sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
     }
   }
   const scene_t before = capture();
-  int c = clamp_int(saved.colour + 4 * accel(ENC_KNOB1, encoder(ENC_KNOB1)), 0, NOISE_COLOUR_BROWN);
-  int w = clamp_int(saved.width + 2 * accel(ENC_KNOB2, encoder(ENC_KNOB2)), 0, 100);
-  int l = clamp_int(saved.level + 2 * accel(ENC_KNOB3, encoder(ENC_KNOB3)), 0, 100);
+  int c = clamp_int(saved.colour + 4 * accel(ENC_KNOB1, enc_in(ENC_KNOB1)), 0, NOISE_COLOUR_BROWN);
+  int w = clamp_int(saved.width + 2 * accel(ENC_KNOB2, enc_in(ENC_KNOB2)), 0, 100);
+  int l = clamp_int(saved.level + 2 * accel(ENC_KNOB3, enc_in(ENC_KNOB3)), 0, 100);
   if (c != saved.colour) {
     saved.colour = (uint8_t)c;
     if (screen_lit) {
@@ -346,7 +363,7 @@ void loop(void) {
     }
     dirty = 1, changed_at = now;
   }
-  int tn = clamp_int(saved.tone + (int)encoder(ENC_SELECT), -TONE_STEPS, TONE_STEPS);
+  int tn = clamp_int(saved.tone + (int)enc_in(ENC_SELECT), -TONE_STEPS, TONE_STEPS);
   if (tn != saved.tone) {
     saved.tone = (int8_t)tn;
     if (screen_lit) {
@@ -354,8 +371,8 @@ void loop(void) {
     }
     dirty = 1, changed_at = now;
   }
-  int tx = clamp_int(saved.texture + (int)encoder(ENC_PRESETS), 0, TEX_COUNT - 1);
-  int ta = clamp_int(saved.tex_amt + 5 * (int)encoder(ENC_ALGORITHM), 0, 100);
+  int tx = clamp_int(saved.texture + (int)enc_in(ENC_PRESETS), 0, TEX_COUNT - 1);
+  int ta = clamp_int(saved.tex_amt + 5 * (int)enc_in(ENC_ALGORITHM), 0, 100);
   if (tx != saved.texture || ta != saved.tex_amt) {
     saved.texture = (uint8_t)tx, saved.tex_amt = (uint8_t)ta;
     dirty = 1, changed_at = now;
@@ -369,12 +386,12 @@ void loop(void) {
   }
 
   /* scenes: SEL switches the bank, SAVE then a scene key stores, a scene key alone plays it */
-  if (button_pressed(BTN_SEL)) {
+  if (btn_p(BTN_SEL)) {
     cur_bank = !cur_bank;
     cur_scene = -1;
     save_armed = 0;
   }
-  if (button_pressed(BTN_SAVE)) {
+  if (btn_p(BTN_SAVE)) {
     save_armed = !save_armed;
     armed_at = now;
   }
@@ -382,7 +399,7 @@ void loop(void) {
     save_armed = 0;
   }
   for (int n = 0; n < SCENES; n++) {
-    if (!key_pressed(scene_key(n))) {
+    if (!key_p(scene_key(n))) {
       continue;
     }
     if (save_armed) {
@@ -414,7 +431,7 @@ void loop(void) {
     led_key(scene_key(n), !night.on && (save_armed || n == cur_scene));
   }
 
-  int s = clamp_int(saved.sleep + (int)encoder(ENC_KNOB4), 0, SLEEP_STEPS - 1);
+  int s = clamp_int(saved.sleep + (int)enc_in(ENC_KNOB4), 0, SLEEP_STEPS - 1);
   if (s != saved.sleep) {
     saved.sleep = (uint8_t)s;
     sleeptimer_arm(&timer, s);
@@ -424,6 +441,7 @@ void loop(void) {
     play = 0; /* the time is up: the last minute has already brought the sound to nothing */
   }
   led_button(BTN_PLAY, play && !night.on); /* night mode: no light */
+  led_button(BTN_REC, lock.on && !night.on); /* the lock shows */
 
   /* fade, and the sound's parameters */
   if (play && fade < FADE_ONE) {

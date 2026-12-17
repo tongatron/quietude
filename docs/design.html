@@ -167,7 +167,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
-   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4); le texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) il tono (SELECT) e le scene; manca il blocco tasti. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
+   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4); le texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) il tono (SELECT), le scene e il blocco tasti (REC tenuto). La roadmap di questa pagina è completa. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
    <h3>Cosa fare adesso</h3>
    <ol class="todo">
     <li>Fai il backup completo della FM-1 e verifica di saper tornare al firmware ufficiale V15.</li>
@@ -220,7 +220,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
     <tr><td>Texture (pioggia, mare, vento, ventola, fuoco)</td><td class="ok">fatte</td><td>generate dal vivo, senza registrazioni; livello uguale al rumore, misurato. Provate su computer e in emulatore, non ancora sulla FM-1 e non ascoltate</td></tr>
     <tr><td>Tono</td><td class="ok">fatto</td><td>SELECT: da −50 (scuro) a +50 (chiaro), 21 posizioni; il livello resta entro 1 dB. Provato in test su computer e in emulatore, non ascoltato né provato sulla FM-1</td></tr>
     <tr><td>Scene</td><td class="ok">fatte</td><td>otto scene di fabbrica e otto tue sui primi otto tasti bianchi (F3–F4); SAVE più un tasto salva il suono attuale. Le scene di fabbrica sono scelte a ragionamento, non a orecchio, e vanno ritoccate sulla FM-1. Provate in emulatore, non sulla FM-1</td></tr>
-    <tr><td>Blocco tasti</td><td class="no">non ancora</td><td>REC tenuto, previsto</td></tr>
+    <tr><td>Blocco tasti</td><td class="ok">fatto</td><td>REC tenuto 2 secondi. Provato in emulatore, non sulla FM-1</td></tr>
     <tr><td>Prova sulla FM-1 vera</td><td class="ok">fatta</td><td>installato e funzionante su una FM-1 con bootloader <code>m-bootloader 2.4-395e6cc</code> e chip flash <code>0x856014 (old)</code>, 1 MiB. Non provato sulle FM-1 con la flash nuova (UC25HQ80)</td></tr>
     <tr><td>Prove a lungo termine</td><td class="unk">non fatte</td><td>una notte intera e la durata della batteria non sono state provate</td></tr>
     <tr><td>Carico della CPU</td><td class="unk">non misurato</td><td>non misurato; sulla FM-1 provata funziona, ma non si sa con quanto margine</td></tr>
@@ -238,7 +238,15 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <li><b>KNOB2: larghezza stereo</b>, da 0 (mono) a 100 (due rumori indipendenti).</li>
    <li><b>KNOB3: livello</b>, da 0 a 100. È una regolazione fine; il volume vero è MASTER.</li>
    <li><b>MASTER</b>: il volume della FM-1. Lo applica la piattaforma, lo schermo ne mostra il valore.</li>
-   <li><b>KNOB4: timer di spegnimento</b>. Un click per passo: spento, 15, 30, 45, 60, 90, 120, 180 minuti. Parte quando premi PLAY e lo schermo conta alla rovescia (SLEEP 59:54). Nell'ultimo minuto il suono scende piano fino a zero, poi si ferma da solo. Cambiare la durata mentre suona la fa ripartire da capo.</li>
+   <li><b>Timer di spegnimento: KNOB4</b>, la quarta manopola in alto a destra. Come impostarlo:
+    <ol>
+     <li>Guarda in basso a destra sullo schermo: c'è sempre «SLEEP OFF» (timer spento) o la durata scelta.</li>
+     <li>Gira KNOB4 in senso orario: ogni scatto è un passo. La scritta cambia: 15, 30, 45, 60, 90, 120, 180 minuti. In senso antiorario si torna a OFF.</li>
+     <li>Premi PLAY. Parte il conto alla rovescia e la scritta diventa «SLEEP 59:54».</li>
+     <li>Nell'ultimo minuto il suono scende piano fino a zero e poi si ferma da solo (PLAY si spegne).</li>
+    </ol>
+    Se giri KNOB4 mentre suona, il conto riparte dalla nuova durata. Se premi PLAY per fermare e poi di nuovo PLAY, riparte dalla durata scelta. La durata scelta si ricorda allo spegnimento.</li>
+
    <li><b>PRESETS: texture</b>. Nessuna, pioggia (RAIN), mare (SEA), vento (WIND), ventola (FAN), fuoco (FIRE). Si mescola al rumore scelto con il colore.</li>
    <li><b>ALGORITHM: quantità di texture</b>, da 0 a 100, a passi di 5. Con 0 si sente solo il rumore, con 100 solo la texture. Il volume resta lo stesso a ogni quantità. Scelta e quantità sono scritte in basso a sinistra.</li>
    <li><b>HOME tenuto premuto 1 secondo: modalità notte</b>. Lo schermo diventa nero e la luce del tasto PLAY si spegne; il suono continua. Qualsiasi manopola, tasto o MASTER accende lo schermo per 5 secondi, poi torna nero. Un altro secondo di HOME esce dalla modalità. All'accensione la modalità è sempre spenta.</li>
@@ -246,6 +254,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <li><b>Scene: i primi otto tasti bianchi</b> (F3, G3, A3, B3, C4, D4, E4, F4; nell'emulatore Z X C V B N M e la virgola). Ognuno richiama un suono: colore, larghezza, livello, texture e tono. Il timer non fa parte della scena. Lo schermo scrive in alto il nome (per esempio «4 RAIN») e la luce del tasto resta accesa.</li>
    <li><b>Banchi</b>: all'inizio i tasti suonano le otto scene di fabbrica (bianco, rosa, marrone, pioggia, mare, vento, ventola, fuoco). <b>SEL</b> passa alle tue otto, tutte vuote finché non ne salvi.</li>
    <li><b>Salvare</b>: regola il suono, premi <b>SAVE</b> (in alto compare «SAVE: KEY» e si accendono gli otto tasti), poi il tasto dove metterlo, entro 6 secondi. Il suono va nello slot utente di quel tasto e i tasti passano al banco utente. Ruotando una manopola il nome in alto torna «FRUSCIO», perché non è più esattamente quella scena. Le tue scene si ricordano allo spegnimento, ma vengono scritte in memoria solo a riproduzione ferma.</li>
+   <li><b>Blocco tasti: REC tenuto 2 secondi</b>. Blocca tutto il pannello tranne MASTER e REC; sullo schermo compare «LOCKED» e la luce di REC si accende. Altri 2 secondi di REC sbloccano. Non viene ricordato allo spegnimento.</li>
    <li>Le altre manopole, i tasti e i pulsanti non fanno ancora niente.</li>
   </ul>
   <p>Lo schermo mostra in basso lo spettro: con il bianco le barre sono pari, con il rosa scendono dolcemente verso destra, con il marrone scendono ripide.</p>
@@ -264,13 +273,13 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
  <h3>Installare Fruscio sulla FM-1</h3>
  <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, chip flash <code>0x856014 (old)</code>, 1 MiB. Su altre varianti, in particolare le FM-1 con la flash nuova, non è stato provato. Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
- <p><a class="btnbig" href="/download/fruscio-0.1.fwsc" download>Scarica fruscio-0.1.fwsc</a></p>
- <p class="small">Versione 0.1 · identità FM-1_951 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <p><a class="btnbig" href="/download/fruscio-0.2.fwsc" download>Scarica fruscio-0.2.fwsc</a></p>
+ <p class="small">Versione 0.2 · identità FM-1_952 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
  <ol>
   <li>Scarica il file qui sopra sul computer.</li>
   <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
-  <li>Scegli il file <code>fruscio-0.1.fwsc</code> e conferma l'installazione.</li>
+  <li>Scegli il file <code>fruscio-0.2.fwsc</code> e conferma l'installazione.</li>
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>
@@ -546,6 +555,7 @@ void audio(int32_t *out, uint32_t frames) {
 │  ├─ dsp/tone.c         ✓ tono: filtro scuro e ripiano chiaro, livello compensato
 │  ├─ dsp/mixer.c        ○ strati
 │  ├─ ui/scenes.c        ✓ otto scene di fabbrica, otto utente, tasti bianchi
+│  ├─ ui/keylock.c       ✓ blocco tasti: REC tenuto 2 s
 │  ├─ ui/night.c         ✓ modalità notte: HOME tenuto, tocco che sveglia lo schermo
 │  └─ ui/spectrum.c      ✓ FFT a 256 punti e 24 barre
 ├─ tools/gen_tables.py   ✓ tabelle dell'analizzatore
@@ -556,6 +566,7 @@ void audio(int32_t *out, uint32_t frames) {
 │  ├─ texture_test.c     ✓ livello, DC, carattere di ogni texture (76 controlli)
 │  ├─ tone_test.c        ✓ risposta in frequenza, livello, DC del tono
 │  ├─ scenes_test.c      ✓ scene valide, tasti, slot vuoti
+│  ├─ keylock_test.c     ✓ blocco: pressione lunga, una volta per pressione
 │  ├─ sleeptimer_test.c  ✓ timer: durate, scatto, dissolvenza
 │  └─ night_test.c       ✓ notte: pressione lunga, risveglio di 5 s
 └─ docs/                 questo sito (design.html) e il README di foma</code></pre>
@@ -979,7 +990,7 @@ function drawGallery(){GAL.forEach(([s,,st],i)=>{const c=$('gal'+i).getContext('
 const ROAD=[['Preparazione','Backup, ritorno a V15, foma in Docker, emulatore aperto, CLAUDE.md scritto.',1,'fatta (il backup della FM-1 resta a te)'],
  ['Primo suono','Bianco, rosa e marrone, COLORE, PLAY con rampa, test sulle pendenze.',1,'fatta: misurata sul computer e provata su una FM-1 vera'],
  ['Interfaccia','Mockup nel Designer, schermate HOME, COLORE e TIMER, font e palette, screenshot di riferimento.',.2,'in parte: una sola schermata, con spettro; niente Designer, niente screenshot di riferimento'],
- ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',.85,'timer, modalità notte e salvataggi fatti; manca la ripresa dell’ultima scena e il blocco tasti'],
+ ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',1,'timer, modalità notte, blocco tasti e salvataggi fatti; l’ultima impostazione si riprende all’accensione'],
  ['Texture e strati','Pioggia, mare, vento, ventola, camino; mixer a quattro strati; sedici scene di fabbrica.',.4,'cinque texture fatte (una alla volta, il fuoco al posto del camino); mancano mixer a strati e scene'],
  ['Release','Passaggio a fm1-base, CI con toolchain ed emulatore, installer su GitHub Pages, segnalazione a Firmware Hub e awesome-fm-1.',.2,'in parte: sito e emulatore online; il repository è privato']];
 $('road').innerHTML=ROAD.map(([h,p,w,l])=>`<div class="r"><h3>${h}</h3><div><p>${p}</p><div class="bar"><span style="width:${w*100}%"></span></div><small>${l}</small></div></div>`).join('');
