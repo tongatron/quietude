@@ -3,7 +3,7 @@
 A noise machine for the [M-VAVE FM-1](https://m-vave.com): white, pink and brown noise, made live (there is no loop
 to hear repeat), with a spectrum on the 240 x 240 screen. Firmware, built on [foma](https://github.com/konsumer/foma).
 
-> **Status: builds with the FM-1 toolchain and runs in the emulator; never run on a device.**
+> **Status: builds with the FM-1 toolchain and runs in the emulator; installed and working on a real FM-1 (tested by its author).**
 > The sound and the screen's analyser are measured on a computer (tables below). `./fm1 build` passes (code 54 of
 > 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator shows the screen and the spectrum while playing.
 > Nothing has been installed on an FM-1, and the sound has not been listened to.

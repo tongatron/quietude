@@ -219,9 +219,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
     <tr><td>Modalità notte</td><td class="no">non ancora</td><td>schermo e LED non si spengono da soli</td></tr>
     <tr><td>Texture (pioggia, mare, vento…)</td><td class="no">non ancora</td><td></td></tr>
     <tr><td>Tono, scene, banchi utente</td><td class="no">non ancora</td><td></td></tr>
-    <tr><td>Prova sulla FM-1 vera</td><td class="unk">mai fatta</td><td>compila con la toolchain ufficiale ed è provato in emulatore; mai installato su un dispositivo</td></tr>
-    <tr><td>Ascolto</td><td class="unk">non fatto</td><td>lo spettro è misurato con test automatici, il suono non è stato ascoltato</td></tr>
-    <tr><td>Carico della CPU</td><td class="unk">non misurato</td><td>l'emulatore non lo rappresenta; se pesasse troppo si sentirebbero interruzioni</td></tr>
+    <tr><td>Prova sulla FM-1 vera</td><td class="ok">fatta</td><td>installato e funzionante su una FM-1 vera, provato dall'autore</td></tr>
+    <tr><td>Prove a lungo termine</td><td class="unk">non fatte</td><td>una notte intera e la durata della batteria non sono state provate</td></tr>
+    <tr><td>Carico della CPU</td><td class="unk">non misurato</td><td>non misurato; sulla FM-1 provata funziona, ma non si sa con quanto margine</td></tr>
    </table>
    <p class="small">Misure su computer: pendenze +0,01 / −3,00 / −5,95 dB per ottava (bianco, rosa, marrone), livello costante entro 0,08 dB tra i colori, componente continua sotto −79 dBFS, nessun clip in 10 minuti. 96 controlli automatici, tutti superati.</p>
    <p style="margin-top:22px"><button class="btnbig" type="button" id="inst-open">Install</button></p>
@@ -253,7 +253,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
 <dialog id="inst">
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
  <h3>Installare Fruscio sulla FM-1</h3>
- <div class="warn"><b>Prima di tutto.</b> Questo firmware <b>non è mai stato provato su una FM-1 vera</b>. Installarlo è a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
+ <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1 (quella dell'autore). Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
  <p><a class="btnbig" href="/download/fruscio-0.1.fwsc" download>Scarica fruscio-0.1.fwsc</a></p>
  <p class="small">Versione 0.1 · identità FM-1_951 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
@@ -959,7 +959,7 @@ function drawGallery(){GAL.forEach(([s,,st],i)=>{const c=$('gal'+i).getContext('
 
 /* ---------- roadmap ---------- */
 const ROAD=[['Preparazione','Backup, ritorno a V15, foma in Docker, emulatore aperto, CLAUDE.md scritto.',1,'fatta (il backup della FM-1 resta a te)'],
- ['Primo suono','Bianco, rosa e marrone, COLORE, PLAY con rampa, test sulle pendenze.',1,'fatta: misurata sul computer, mai ascoltata né provata sulla FM-1'],
+ ['Primo suono','Bianco, rosa e marrone, COLORE, PLAY con rampa, test sulle pendenze.',1,'fatta: misurata sul computer e provata su una FM-1 vera'],
  ['Interfaccia','Mockup nel Designer, schermate HOME, COLORE e TIMER, font e palette, screenshot di riferimento.',.2,'in parte: una sola schermata, con spettro; niente Designer, niente screenshot di riferimento'],
  ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',.1,'solo i salvataggi; il timer non c’è ancora'],
  ['Texture e strati','Pioggia, mare, vento, ventola, camino; mixer a quattro strati; sedici scene di fabbrica.',0,'non iniziata'],
