@@ -9,213 +9,99 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1b1412;--bg2:#231a17;--ink:#f4ede8;--dim:#bcaaa1;--pink:#ff8fa6;--brown:#c27b57;--line:#3f322d;--case:#2f2826;--code:#120d0c}
-:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+:root{--bg:#ffffff;--bg2:#f6f8fa;--ink:#1f2328;--dim:#59636e;--line:#d1d9e0;--link:#0969da;--accent:#cf3d6b;--pinkbg:#ffeff3;--green:#1f883d;--greenh:#1a7f37;--warnbg:#fff8c5;--warnline:#d4a72c;--code:#eff2f5;--ok:#1a7f37;--unk:#9a6700}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--bg2:#151b23;--ink:#f0f6fc;--dim:#9198a1;--line:#3d444d;--link:#4493f8;--accent:#ff8fa6;--pinkbg:#2a1a20;--green:#238636;--greenh:#2ea043;--warnbg:#272115;--warnline:#9e6a03;--code:#262c36;--ok:#3fb950;--unk:#d29922}}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0 0 .5em;color:var(--ink)}
-h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;letter-spacing:-.01em}
-h2{font-size:clamp(28px,3.4vw,40px);font-weight:700}
-h3{font-size:20px;font-weight:600;line-height:1.25;margin-top:.2em}
-p{margin:0 0 1em;max-width:68ch}
-a{color:var(--pink);text-underline-offset:2px}
-ul,ol{padding-left:1.2em;margin:0 0 1em}
-li{margin:.25em 0}
-code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#2c221f;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
-pre{overflow-x:auto;background:var(--code);border-radius:12px;padding:16px 18px;margin:0;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#eadfd8}
-pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
-.scroll{overflow-x:auto}
-.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.alt{background:var(--bg2)}
-.wrap{max-width:1240px;margin:0 auto}
-.dim{color:var(--dim)}
-.small{font-size:14px;color:var(--dim)}
-.lead{font-size:18px}
-button,input{font:inherit}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:start}
-.hero .kick{font-size:15px;color:var(--dim);margin-bottom:10px}
-.rec{background:#2a1f1c;border-radius:12px;padding:16px 18px;margin:18px 0}
-.rec p{margin:0}
-.rec b{color:var(--pink)}
-.todo li{margin:.45em 0}
-
-/* device */
-.device{background:linear-gradient(170deg,#3a312e,#272120);border-radius:24px;padding:clamp(12px,2vw,20px);box-shadow:inset 0 1px 0 #5a4c47,0 30px 50px -28px #000}
-.dtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.bezel{background:#090706;border-radius:12px;padding:10px;box-shadow:inset 0 0 0 1px #000,inset 0 2px 10px #000}
-canvas.scr{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:3px;background:#0c0a09}
-.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:50px;padding:6px 10px;background:#1d1817;border:1px solid #4a3d38;border-radius:9px;color:var(--ink);cursor:pointer;text-align:left}
-.btn:hover{background:#262020}
-.btn b{font:600 14px/1.1 "Inter Tight",Inter,sans-serif}
-.btn span{font-size:13px;line-height:1.2;color:var(--dim)}
-.btn i,.wk i,.bk i{position:absolute;width:7px;height:7px;border-radius:50%;background:#4b413e}
-.btn i{top:8px;right:8px}
-.btn.on i,.bk.on i{background:var(--pink);box-shadow:0 0 8px var(--pink)}
-.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 16px;margin-top:16px}
-.knobs label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--dim)}
-.knobs label b{color:var(--ink);font-weight:600;margin-right:4px}
-.knobs output{color:var(--ink);font-variant-numeric:tabular-nums}
-.knobs input{width:100%;height:30px;accent-color:var(--pink);margin:0}
-.kbwrap{overflow-x:auto;margin-top:14px;padding-bottom:2px}
-.kb{position:relative;display:flex;gap:3px;height:120px;min-width:540px}
-.wk{flex:1;position:relative;padding:0;border:0;border-radius:0 0 7px 7px;background:linear-gradient(#f2ece8,#d6ccc6);color:#2b211e;cursor:pointer}
-.wk i{top:auto;bottom:30px;left:50%;margin-left:-3.5px;background:#bfb4ae}
-.wk.on i{background:#e0375c;box-shadow:0 0 8px #ff6f8d}
-.wk.has i{background:#e9a6b4}
-.wk em{position:absolute;bottom:7px;left:0;right:0;text-align:center;font:600 13px "Inter Tight",sans-serif;font-style:normal}
-.bk{position:absolute;top:0;width:3.7%;height:60%;padding:0;border:0;border-radius:0 0 5px 5px;background:linear-gradient(#433a37,#1d1817);color:var(--ink);cursor:pointer;z-index:2}
-.bk i{top:8px;left:50%;margin-left:-3.5px}
-.bk em{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:600 13px "Inter Tight",sans-serif;font-style:normal}
-.legend{font-size:14px;color:var(--dim);margin:10px 0 0;max-width:none}
-.legend b{color:var(--ink);font-weight:600}
-
-nav.links{position:sticky;top:0;z-index:5;background:rgba(27,20,18,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-nav.links .scroll{display:flex;gap:6px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);white-space:nowrap}
-nav.links a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:999px}
-nav.links a:hover{background:#2e2421}
-@media(max-width:900px){nav.links{position:static}}
-
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px 36px;margin-top:24px}
-.cols h3{color:var(--pink)}
-.cols ul{margin:0}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin:28px 0}
-.fig b{display:block;font:700 clamp(34px,4vw,46px)/1 "Inter Tight",sans-serif;color:var(--pink);margin-bottom:8px}
-.fig p{margin:0;color:var(--dim)}
-.note{background:#2c201d;border-radius:12px;padding:16px 18px;margin:20px 0 0}
-.note p:last-child{margin:0}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
-@media(max-width:900px){.hero,.two,.dtop{grid-template-columns:minmax(0,1fr)}.bezel{max-width:420px}}
-
-figure{margin:24px 0}
-figcaption{font-size:14px;color:var(--dim);margin-top:10px;max-width:80ch}
-svg.dia{display:block;width:100%;min-width:680px;height:auto;color:var(--ink)}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px;margin-top:24px}
-.gal figure{margin:0}
-.gal .bezel{padding:8px}
-
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-weight:600;font-size:14px}
-td:first-child{font-weight:600;white-space:nowrap}
-
-.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 8px}
-.codehead h3{margin:0;font-size:18px}
-.copy{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid #5a4a44;background:#2a201d;color:var(--ink);cursor:pointer;font-size:14px}
-.copy:hover{background:#352926}
-
-.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin-top:26px}
-.tools ul{list-style:none;padding:0;margin:0}
-.tools li{padding:12px 0;border-top:1px solid var(--line);margin:0}
-.tools li a{font-weight:600}
-.tools li p{margin:4px 0 0;font-size:15px;color:var(--dim)}
-.tag{display:inline-block;font-size:13px;font-weight:600;color:#1b1412;background:var(--pink);border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:1px}
-
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px 24px;margin:24px 0 8px}
-.steps div{border-top:2px solid var(--line);padding-top:12px}
-.steps h3{font-size:18px;margin-bottom:6px}
-.steps p{font-size:15px;color:var(--dim);margin:0}
-
-.road{margin-top:20px}
-.road .r{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:6px 24px;padding:14px 0;border-top:1px solid var(--line)}
-.road h3{font-size:18px;margin:0}
-.road p{margin:0 0 8px;color:var(--dim);font-size:15px}
-.bar{height:10px;background:#2e2421;border-radius:99px;overflow:hidden}
-.bar span{display:block;height:100%;background:var(--pink);border-radius:99px}
-.bar+small{display:block;font-size:13px;color:var(--dim);margin-top:4px}
-@media(max-width:600px){.road .r{grid-template-columns:minmax(0,1fr)}}
-
-.risks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 36px;margin-top:20px}
-.risks h3{font-size:18px}
-.risks p{font-size:15px;color:var(--dim);margin:0}
-.src{columns:2 320px;column-gap:40px;font-size:15px;padding-left:1.1em}
-.src li{break-inside:avoid}
-footer{font-size:14px;color:var(--dim)}
-
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim);font-weight:400}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-.btnbig{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 24px;border-radius:999px;border:0;background:var(--pink);color:#2a1118;font:700 17px "Inter Tight",sans-serif;cursor:pointer}
-.btnbig:hover{filter:brightness(1.08)}
-.emu{width:100%;max-width:560px;height:780px;border:1px solid var(--line);border-radius:16px;background:#f4f4f2;display:block}
-.fw-grid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
-@media(max-width:900px){.fw-grid{grid-template-columns:minmax(0,1fr)}.emu{height:720px}}
-.st td:first-child{white-space:normal}
-.ok{color:#8fd19a;font-weight:700}.no{color:#ffb86b;font-weight:700}.unk{color:var(--dim);font-weight:700}
-details.how{background:#2a1f1c;border-radius:12px;padding:6px 18px;margin:18px 0}
-details.how summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--pink)}
-details.how h4{margin:16px 0 6px}
-details.how ul,details.how ol{margin:6px 0 12px;padding-left:22px}
-dialog#inst{max-width:640px;width:calc(100% - 32px);background:#241a17;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px 26px}
-dialog#inst::backdrop{background:rgba(0,0,0,.65)}
-dialog#inst h3{margin-top:0}
-dialog#inst .x{float:right;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer}
-dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin:12px 0}
-</style>
-<style>
-.btnbig{text-decoration:none}
-.cta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 8px}
-.ghost{display:inline-flex;align-items:center;min-height:46px;padding:10px 22px;border-radius:999px;border:1px solid #5a4a44;color:var(--ink);text-decoration:none;font:600 16px "Inter Tight",sans-serif}
-.ghost:hover{background:#2e2421}
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:26px}
-.feat div{background:#2a1f1c;border-radius:14px;padding:18px 20px}
-.feat h3{color:var(--pink);font-size:18px;margin-bottom:6px}
-.feat p{margin:0;font-size:15px;color:var(--dim)}
-.ctl td:first-child{white-space:nowrap;color:var(--pink)}
-.ctl td:nth-child(2){font-weight:600}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 40px}
-.facts h3{margin-top:18px;color:var(--pink)}
-.pill{display:inline-block;font-size:13px;font-weight:700;color:#2a1118;background:var(--pink);border-radius:999px;padding:2px 10px;margin-bottom:12px}
-.install{background:#241a17;border:1px solid var(--line);border-radius:16px;padding:24px 26px;max-width:820px}
-.install .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin:12px 0}
-.screens{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
-.links2 li{margin:.5em 0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3{font-weight:600;line-height:1.25;margin:24px 0 16px}
+h1{font-size:2.2em;margin-top:8px}
+h2{font-size:1.5em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+h3{font-size:1.15em}
+p,ul,ol,table{margin:0 0 16px}
+ul,ol{padding-left:2em}li+li{margin-top:.25em}
+code{font:85% ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;background:var(--code);padding:.2em .4em;border-radius:6px}
+.topbar{position:sticky;top:0;z-index:5;background:var(--bg2);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1280px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:20px;min-height:56px;overflow-x:auto;white-space:nowrap}
+.topbar b{font-size:16px;color:var(--ink)}
+.topbar nav{display:flex;gap:4px}
+.topbar nav a{color:var(--ink);font-size:14px;padding:6px 10px;border-radius:6px}
+.topbar nav a:hover{background:var(--line);text-decoration:none}
+.page{max-width:1280px;margin:0 auto;padding:16px 24px 48px}
+.box{border:1px solid var(--line);border-radius:6px;padding:16px 24px;margin:24px 0;background:var(--bg)}
+section{margin-top:32px}
+.lead{font-size:18px;color:var(--ink)}
+.dim,.small{color:var(--dim)}.small{font-size:14px}
+.label{display:inline-block;font-size:12px;font-weight:500;line-height:18px;padding:0 7px;border:1px solid var(--accent);color:var(--accent);border-radius:2em;margin-right:6px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 16px;font:500 14px/20px inherit;font-family:inherit;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+.btn:hover{text-decoration:none;filter:brightness(.97)}
+.btn.primary{background:var(--green);border-color:rgba(31,35,40,.15);color:#fff}
+.btn.primary:hover{background:var(--greenh)}
+.btn.big{min-height:40px;padding:9px 20px;font-size:15px}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.emu-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+.emu{display:block;width:100%;aspect-ratio:1000/640;border:1px solid var(--line);border-radius:6px;background:var(--bg2)}
+@media(max-width:900px){.emu-grid{grid-template-columns:minmax(0,1fr)}}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.feat div{border:1px solid var(--line);border-radius:6px;padding:16px}
+.feat h3{margin:0 0 6px;font-size:16px}
+.feat p{margin:0;font-size:14px;color:var(--dim)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 32px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 13px;text-align:left;vertical-align:top}
+tr:nth-child(2n){background:var(--bg2)}
+.ctl td:first-child{white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--accent)}
+.ctl td:nth-child(2){font-weight:600;white-space:nowrap}
+.st td:first-child{font-weight:600}
+.ok{color:var(--ok);font-weight:600}.unk{color:var(--unk);font-weight:600}
+.warn{background:var(--warnbg);border:1px solid var(--warnline);border-radius:6px;padding:12px 16px;margin:0 0 16px}
+.install{max-width:860px}
+.links2{padding-left:2em}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:24px;font-size:12px;color:var(--dim);text-align:center}
+kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--bg2)}
 </style>
 </head>
 <body>
+<div class="topbar"><div class="in">
+ <b>Fruscio</b>
+ <nav aria-label="Sections"><a href="#try">Try it</a><a href="#features">Features</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#status">Status</a><a href="#links">Links</a></nav>
+</div></div>
+<main class="page">
 
-<header class="band">
- <div class="wrap">
-  <span class="pill">Firmware 0.5 · for the M-VAVE FM-1</span>
-  <h1>Fruscio turns the FM-1 into a noise machine</h1>
-  <p class="lead">Fruscio (Italian for “rustle”) is open firmware for the M-VAVE FM-1 pocket synthesizer. It plays white, pink and brown noise and five natural textures, generated live as you listen: nothing is a recording, so nothing ever loops. A sleep timer fades it out while you fall asleep, and the screen shows an animation of the sound.</p>
-  <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. You can try it right here in the browser, then install it with M-Flasher.</p>
-  <div class="cta">
-   <a class="btnbig" href="#try">Try it in the browser</a>
-   <a class="ghost" href="#install">Install</a>
-   <a class="ghost" href="https://github.com/tongatron/FM1-whitenoise">Source on GitHub</a>
-   <a class="ghost" href="https://tongatron.org">tongatron.org</a>
-  </div>
+<header>
+ <p><span class="label">Firmware 0.5</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
+ <h1>Fruscio turns the FM-1 into a noise machine</h1>
+ <p class="lead">Fruscio (Italian for “rustle”) is open firmware for the M-VAVE FM-1 pocket synthesizer. It plays white, pink and brown noise and five natural textures, generated live as you listen: nothing is a recording, so nothing ever loops. A sleep timer fades it out while you fall asleep, and the screen shows an animation of the sound.</p>
+ <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Try it here in the browser, then install it with M-Flasher.</p>
+ <div class="cta">
+  <a class="btn primary big" href="#install">Download 0.5</a>
+  <a class="btn big" href="https://github.com/tongatron/FM1-whitenoise">Source on GitHub</a>
+  <a class="btn big" href="https://tongatron.org">tongatron.org</a>
  </div>
 </header>
 
-<nav class="links" aria-label="Sections"><div class="scroll">
- <a href="#try">Try it</a><a href="#features">Features</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#status">Status</a><a href="#links">Links</a>
-</div></nav>
-
-<section class="band alt" id="try"><div class="wrap">
+<section id="try">
  <h2>Try it: the real firmware, in your browser</h2>
- <div class="fw-grid">
-  <div>
-   <iframe class="emu" src="/emulator/?embed=1" title="Fruscio firmware emulator" allow="autoplay"></iframe>
-  </div>
-  <div>
-   <p>This is the same C code that runs on the FM-1, compiled for the browser. The screen, the knobs, the buttons and the keys work as on the device.</p>
+ <div class="emu-grid">
+  <iframe class="emu" src="/emulator/?embed=1" title="Fruscio firmware emulator" allow="autoplay"></iframe>
+  <div class="box" style="margin:0">
+   <p>The same C code that runs on the FM-1, compiled for the browser.</p>
    <ol>
-    <li>Press <b>Switch on</b>. The pink home appears for a couple of seconds.</li>
-    <li>Click <b>PLAY</b> on the panel. The sound fades in over 2 seconds.</li>
-    <li>Turn the knobs by dragging them, or with the mouse wheel or two fingers on a trackpad while the pointer is over them.</li>
-    <li>Play a scene with the keys <b>Z X C V B N M ,</b> (the first eight white keys).</li>
+    <li>Click <b>Switch on</b> on the screen. The pink home appears.</li>
+    <li>Click <b>PLAY</b>. The sound fades in over 2 seconds.</li>
+    <li>Turn a knob by dragging it, or with the mouse wheel or two fingers on a trackpad over it. Its name and value appear big on the screen.</li>
+    <li>Play a scene: the first eight white keys, or <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>M</kbd> <kbd>,</kbd> on your keyboard.</li>
+    <li>Press <b>FX</b> to change the view: animation, spectrum, whole screen.</li>
    </ol>
-   <p class="small">Sound starts only after your click. The emulator's volume also depends on your computer's. <b>Restart</b> reboots the firmware; <b>Forget settings</b> clears what it saved. The emulator does not prove the chip's timing: the ARP load screen reads zero here.</p>
+   <p class="small">Sound starts only after your click; its volume also depends on your computer's. To restart the firmware or clear what it saved, open <a href="/emulator/">the full emulator</a>. The emulator does not prove the chip's timing.</p>
   </div>
  </div>
-</div></section>
+</section>
 
-<section class="band" id="features"><div class="wrap">
+<section id="features">
  <h2>What it does</h2>
  <div class="feat">
   <div><h3>Noise of every colour</h3><p>White, pink and brown, and every shade between them on one knob. The level stays the same whatever the colour, so turning it never makes it louder or quieter.</p></div>
@@ -231,9 +117,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
   <div><h3>Clear controls</h3><p>Turn any control and its name and value appear big for a moment, so the panel explains itself.</p></div>
   <div><h3>Remembers your sound</h3><p>Colour, level, texture, tone, timer and your scenes survive power off. They are saved only in silence, so saving never interrupts the sound.</p></div>
  </div>
-</div></section>
+</section>
 
-<section class="band alt" id="use"><div class="wrap">
+<section id="use">
  <h2>How to use it</h2>
  <div class="two">
   <div>
@@ -290,9 +176,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <p class="small">The other buttons and keys do nothing. Settings are written to memory only when the sound is stopped, two seconds after the last change: if you switch off while it plays, the last change may be lost.</p>
   </div>
  </div>
-</div></section>
+</section>
 
-<section class="band" id="tech"><div class="wrap">
+<section id="tech">
  <h2>Technical information</h2>
  <div class="facts">
   <div>
@@ -332,13 +218,13 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    </ul>
   </div>
  </div>
-</div></section>
+</section>
 
-<section class="band alt" id="install"><div class="wrap">
+<section id="install">
  <h2>Install</h2>
  <div class="install">
   <div class="warn"><b>Read this first.</b> Fruscio has been tested on one FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, flash chip <code>0x856014 (old)</code>, 1 MiB. It has not been tried on FM-1 units with the newer flash. You install it at your own risk. Back up your FM-1 and make sure you know how to go back to the official firmware (V15) first.</div>
-  <p><a class="btnbig" href="/download/fruscio-0.5.fwsc" download>Download fruscio-0.5.fwsc</a></p>
+  <p><a class="btn primary big" href="/download/fruscio-0.5.fwsc" download>Download fruscio-0.5.fwsc</a></p>
   <p class="small">Version 0.5 · identity FM-1_955 · <code>.fwsc</code> package · about 600 KB</p>
   <h3>With M-Flasher</h3>
   <ol>
@@ -353,9 +239,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
   <h3>If it does not start</h3>
   <p>Hold <b>OCT−</b> while switching the FM-1 on: it starts the USB rescue (no sound, update only). From there install again, or go back to the official firmware from the full emulator's Rescue tab.</p>
  </div>
-</div></section>
+</section>
 
-<section class="band" id="status"><div class="wrap">
+<section id="status">
  <h2>Status</h2>
  <table class="st">
   <tr><td>Noise, textures, tone, width, level</td><td class="ok">done</td><td>measured on the computer; listened to on a real FM-1</td></tr>
@@ -367,9 +253,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
   <tr><td>A whole night, battery life</td><td class="unk">not measured</td><td></td></tr>
   <tr><td>Screen drawing time on the chip</td><td class="unk">not measured</td><td>the whole-screen animations redraw more rows; if the panel feels slow, use the band view</td></tr>
  </table>
-</div></section>
+</section>
 
-<section class="band alt" id="links"><div class="wrap">
+<section id="links">
  <h2>Links</h2>
  <ul class="links2">
   <li><a href="https://github.com/tongatron/FM1-whitenoise">Source code on GitHub</a>: firmware, tests, tools.</li>
@@ -378,11 +264,12 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
   <li><a href="/design/">Design notes</a> (in Italian): how the project was planned, the audio engine in detail, the tools and the risks.</li>
   <li><a href="/emulator/">The full emulator</a>, with the browser installer and the rescue.</li>
  </ul>
-</div></section>
+</section>
 
-<footer class="band"><div class="wrap">
+</main>
+<footer>
  <p>Fruscio is free software under the GPL-3.0-only license, built on foma. It is not made or endorsed by M-VAVE. Made by <a href="https://tongatron.org">tongatron</a>, written with Claude Code.</p>
-</div></footer>
+</footer>
 
 </body>
 </html>

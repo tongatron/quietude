@@ -365,6 +365,17 @@ pre {
 
 /* ?embed: the emulator inside another page, without the Install and Rescue tabs */
 html.embed body > header,
-html.embed footer {
+html.embed footer,
+html.embed .toolbar,
+html.embed .console {
   display: none;
+}
+html.embed body,
+html.embed {
+  background: transparent;
+  overflow: hidden;
+}
+html.embed main {
+  max-width: none;
+  padding: 0;
 }
