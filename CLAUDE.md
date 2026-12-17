@@ -101,7 +101,7 @@ docs/                  design.html (Italian), foma.md
   measured.
 - foma's emulator plays the sound; it does not prove the chip's timing.
 - Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
-  the screen and spectrum. Verified by the human on a real FM-1: it installs and works. Still not measured: CPU load of `audio()`, battery, a whole night, the screen cost.
+  the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: CPU load of `audio()`, battery, a whole night, the screen cost.
 
 ## Not built yet (the roadmap on `docs/design.html`)
 
