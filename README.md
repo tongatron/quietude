@@ -65,7 +65,7 @@ Read `docs/foma.md` ("Commands" and "When it goes wrong") first: it also covers 
 
 ## Not built yet
 
-Tone control, scenes (factory and user banks).
+Scenes (factory and user banks).
 See `docs/design.html`.
 
 ## License

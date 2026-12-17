@@ -86,7 +86,7 @@ static void measure_engine_mix(int kind) {
   for (int amt = 0; amt <= 32768; amt += 8192) {
     engine_t e;
     engine_init(&e, 777);
-    engine_params_t p = {NOISE_COLOUR_PINK, 32768, 32768, kind, amt};
+    engine_params_t p = {NOISE_COLOUR_PINK, 32768, 32768, kind, amt, 0};
     int32_t out[512];
     double s = 0, m = 0;
     long n = 0;

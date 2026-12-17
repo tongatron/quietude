@@ -12,7 +12,7 @@ White, pink and brown noise made live (no loop to hear repeat), with a spectrum 
 ```sh
 tests/run.sh               # host tests: spectrum, level, DC, headroom of the noise; the screen's analyser. No Docker.
 tests/run.sh --sanitize    # the same under the undefined-behaviour sanitizer
-tests/run.sh --calibrate   # print noise_gain / noise_comp for src/dsp/noise.c (see "Calibration")
+tests/run.sh --calibrate   # print noise_gain / noise_comp, texture_gain, tone_comp (see "Calibration")
 python3 tools/gen_tables.py --check   # src/ui/spectrum_tables.h is generated: rewrite it without --check
 ./fm1 dev                  # Docker: build, serve the emulator on http://localhost:8000, rebuild on save
 ./fm1 build                # Docker: build/fruscio-VERSION.fwsc and the site in build/web
@@ -65,6 +65,7 @@ All of these are in the tests; a change is done when `tests/run.sh` and `./fm1 b
 | Headroom at full level | no sample on the rail in 10 min of brown mono; < 0.001 % of samples in the soft-clip knee |
 | Soft clip | monotonic, continuous, linear below 24575, never beyond +-32767 |
 | Textures (120 s each) | RMS of every texture and of every mix 0..100 % within 1 dB of `NOISE_RMS`; DC below -60 dBFS; left/right correlation < 0.2 (fan < 0.4: its hum is common); above the soft-clip knee < 0.25 % (a looser limit than the noise: drops and crackles are peaks); rain kurtosis > 4, fire > 3.5, sea swell > 6 dB, wind gusts > 1.5 dB, fan steady (< 1.5 dB, kurtosis < 3) |
+| Tone | centre changes no sample; 100 Hz moves < 1 dB at every step; darkest step < -25 dB at 10 kHz; brightest +6.5..+8.5 dB at 10 kHz; steady in between; RMS within 1 dB of `NOISE_RMS` at colours 0/32/64/96/128 over the whole range (2 dB between the anchors); no DC |
 | Night mode | HOME held 1 s toggles once per hold; a touch lights the screen exactly 5 s; correct across the 49-day `millis()` wrap |
 | Sleep timer | each step runs exactly its minutes and fires once; the last minute's gain never rises and has no jump |
 | Screen analyser | a full-scale sine lights the right bar at 62 +-4; noise shows 0 / -3 / -6 dB/octave +-0.8 / 0.8 / 1.2 |
@@ -83,7 +84,8 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 
 ```
 firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_midi / midi_clock are off (not used)
-src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, PRESETS texture, ALGORITHM texture amount, settings
+src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, SELECT tone, PRESETS texture, ALGORITHM texture amount, settings
+src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
 src/dsp/texture.[ch]   rain, sea, wind, fan, fire: Q8, matched to NOISE_RMS by texture_gain (measured)
 src/dsp/sleeptimer.[ch] sleep timer: steps, countdown, last-minute fade gain (tests/sleeptimer_test.c)
@@ -110,5 +112,5 @@ docs/                  design.html (Italian), foma.md
 
 ## Not built yet (the roadmap on `docs/design.html`)
 
-Tone control, scenes (factory and user banks with SAVE), key lock (REC held). Each needs the same treatment as the noise: integer DSP in `src/dsp/`, a host test with a stated limit,
+Scenes (factory and user banks with SAVE), key lock (REC held). Each needs the same treatment as the noise: integer DSP in `src/dsp/`, a host test with a stated limit,
 a glide on every parameter.

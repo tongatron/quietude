@@ -7,6 +7,7 @@
 
 #include "noise.h"
 #include "texture.h"
+#include "tone.h"
 
 /* What the control side asks for. audio() glides to it: no knob turn can click. */
 typedef struct {
@@ -15,6 +16,7 @@ typedef struct {
   int32_t gain_q15;  /* 0 .. 32768 (1.0): the noise is -15 dBFS RMS at 1.0 */
   int32_t texture;   /* TEX_NONE, or a texture mixed in with the noise */
   int32_t texture_q15; /* how much of it: 0 only noise .. 32768 only texture (equal power in between) */
+  int32_t tone;      /* -TONE_STEPS (dark) .. 0 (as it is) .. +TONE_STEPS (bright) */
 } engine_params_t;
 
 #define ENGINE_TAP_LEN 512 /* power of two */
@@ -27,6 +29,8 @@ typedef struct {
   texture_t tex;
   int32_t tex_kind; /* the texture sounding now; it changes only while its amount is 0 */
   int32_t tex_amt;  /* gliding to params.texture_q15 */
+  int32_t tone_q10; /* gliding to params.tone, in Q10 steps */
+  int32_t tone_lp[2];
   int32_t dc_x1[2], dc_y1[2]; /* DC blocker states, Q8 */
   /* a copy of the last output samples (left, 16-bit scale) for the screen's spectrum.
    * Written by audio(), read by loop(): a torn sample only blurs a display. */

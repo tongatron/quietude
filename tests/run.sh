@@ -31,28 +31,34 @@ else
 fi
 
 # 2. The spectrum, level and headroom of the noise.
-$CC $CFLAGS tests/spectrum_test.c src/dsp/noise.c src/dsp/texture.c src/dsp/engine.c -lm -o "$OUT/spectrum_test"
+$CC $CFLAGS tests/spectrum_test.c src/dsp/noise.c src/dsp/texture.c src/dsp/tone.c src/dsp/engine.c -lm -o "$OUT/spectrum_test"
 if [ "$MODE" = "--calibrate" ]; then
   "$OUT/spectrum_test" --calibrate
-  $CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/texture_test"
+  $CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/tone.c src/dsp/engine.c -lm -o "$OUT/texture_test"
   "$OUT/texture_test" --calibrate
+  $CC $CFLAGS tests/tone_test.c src/dsp/tone.c src/dsp/texture.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/tone_test"
+  "$OUT/tone_test" --calibrate
   exit 0
 fi
 "$OUT/spectrum_test"
 
 # 3. The screen's spectrum analyser.
 if [ -f tests/ui_test.c ]; then
-  $CC $CFLAGS tests/ui_test.c src/ui/spectrum.c src/dsp/noise.c src/dsp/texture.c src/dsp/engine.c -lm -o "$OUT/ui_test"
+  $CC $CFLAGS tests/ui_test.c src/ui/spectrum.c src/dsp/noise.c src/dsp/texture.c src/dsp/tone.c src/dsp/engine.c -lm -o "$OUT/ui_test"
   "$OUT/ui_test"
 fi
 # 4. The textures.
-$CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/texture_test"
+$CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/tone.c src/dsp/engine.c -lm -o "$OUT/texture_test"
 "$OUT/texture_test"
 
 # 5. The sleep timer.
 $CC $CFLAGS tests/sleeptimer_test.c src/dsp/sleeptimer.c -o "$OUT/sleeptimer_test"
 "$OUT/sleeptimer_test"
-# 6. Night mode.
+# 6. The tone control.
+$CC $CFLAGS tests/tone_test.c src/dsp/tone.c src/dsp/texture.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/tone_test"
+"$OUT/tone_test"
+
+# 7. Night mode.
 $CC $CFLAGS tests/night_test.c src/ui/night.c -o "$OUT/night_test"
 "$OUT/night_test"
 echo "all tests passed"

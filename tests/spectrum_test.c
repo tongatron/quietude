@@ -126,7 +126,7 @@ typedef struct {
 
 static stereo_t render(int colour, int width_q15, int gain_q15, size_t frames, uint32_t seed) {
   static engine_t e;
-  engine_params_t p = {colour, width_q15, gain_q15, TEX_NONE, 0};
+  engine_params_t p = {colour, width_q15, gain_q15, TEX_NONE, 0, 0};
   int32_t buf[512];
   stereo_t o = {malloc(frames * sizeof(double)), malloc(frames * sizeof(double)), frames};
   engine_init(&e, seed);
@@ -326,7 +326,7 @@ static void test_headroom(void) {
   } runs[] = {{NOISE_COLOUR_BROWN, 0, 44100u * 600u}, {NOISE_COLOUR_PINK, 0, 44100u * 120u}, {NOISE_COLOUR_WHITE, 0, 44100u * 120u}, {NOISE_COLOUR_WHITE, 32768, 44100u * 120u}};
   for (int r = 0; r < 4; r++) {
     static engine_t e;
-    engine_params_t p = {runs[r].colour, runs[r].width_q15, 32768, TEX_NONE, 0};
+    engine_params_t p = {runs[r].colour, runs[r].width_q15, 32768, TEX_NONE, 0, 0};
     int32_t buf[512], peak = 0;
     size_t knee = 0, total = 0;
     engine_init(&e, 21);

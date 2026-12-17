@@ -6,6 +6,7 @@
  *   KNOB1    colour: 0 white, 64 pink, 128 brown (4 a click)
  *   KNOB2    stereo width: 0 mono .. 100 two independent noises
  *   KNOB3    level: 0 .. 100 (a trim; MASTER is the volume)
+ *   SELECT   tone: -50 dark .. 0 .. +50 bright (a click is 5)
  *   PRESETS  texture: none, rain, sea, wind, fan, fire (mixed in with the noise)
  *   ALGORITHM how much texture: 0 .. 100 (a click is 5)
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
@@ -31,9 +32,10 @@ typedef struct {
   uint8_t sleep; /* index into sleep_minutes; 0 = off */
   uint8_t texture; /* TEX_NONE .. TEX_FIRE */
   uint8_t tex_amt; /* 0 .. 100 */
+  int8_t tone;     /* -TONE_STEPS .. TONE_STEPS */
 } saved_t;
-#define SAVED_MAGIC 0x46525302u /* "FRS" and a layout version */
-#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50}
+#define SAVED_MAGIC 0x46525303u /* "FRS" and a layout version */
+#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50, 0}
 static saved_t saved = SAVED_DEFAULT;
 
 /* ---- the sound. loop() writes the next parameters into the idle one of two buffers and flips the index;
@@ -63,12 +65,13 @@ static void publish(int32_t amp_q15) {
   p->gain_q15 = MUL15(level_gain_q15(saved.level), amp_q15);
   p->texture = saved.texture;
   p->texture_q15 = width_q15(saved.tex_amt);
+  p->tone = saved.tone;
   pidx = (uint8_t)(pidx ^ 1);
 }
 
 static int params_differ(int32_t amp_q15) {
   const engine_params_t *p = &pbuf[pidx];
-  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15) || p->texture != saved.texture || p->texture_q15 != width_q15(saved.tex_amt);
+  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15) || p->texture != saved.texture || p->texture_q15 != width_q15(saved.tex_amt) || p->tone != saved.tone;
 }
 
 /* ---- the screen: 240 x 240. Only what changed is drawn: sending a row costs ~0.3 ms. */
@@ -90,11 +93,11 @@ static const char *colour_name(int c) {
   return c < 8 ? "WHITE" : c < 56 ? "WHITE-PINK" : c <= 72 ? "PINK" : c < 120 ? "PINK-BROWN" : "BROWN";
 }
 
-static void draw_value(int col, const char *label, int v) { /* three columns of 80 px */
+static void draw_value(int col, const char *label, int v) { /* four columns of 60 px; v < 0 gets its sign from format_int, v > 0 and signed gets a plus */
   char s[12];
   format_int(s, v);
-  draw_centered(col * 80, 80, LABEL_Y, label, DIM, FONT_SMALL);
-  draw_centered(col * 80, 80, VALUE_Y, s, ACCENT, FONT_BIG);
+  draw_centered(col * 60, 60, LABEL_Y, label, DIM, FONT_SMALL);
+  draw_centered(col * 60, 60, VALUE_Y, s, ACCENT, FONT_BIG);
 }
 
 static const char *const TEX_NAME[TEX_COUNT] = {"NO TEXTURE", "RAIN", "SEA", "WIND", "FAN", "FIRE"};
@@ -202,10 +205,11 @@ static void draw_all(void) {
   draw_value(0, "COLOUR", saved.colour);
   draw_value(1, "WIDTH", saved.width);
   draw_value(2, "LEVEL", saved.level);
+  draw_value(3, "TONE", 5 * saved.tone);
 }
 
 void setup(void) {
-  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS || saved.texture >= TEX_COUNT || saved.tex_amt > 100) {
+  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS || saved.texture >= TEX_COUNT || saved.tex_amt > 100 || saved.tone < -TONE_STEPS || saved.tone > TONE_STEPS) {
     saved = (saved_t)SAVED_DEFAULT;
   }
   sleeptimer_arm(&timer, saved.sleep);
@@ -285,6 +289,14 @@ void loop(void) {
     saved.level = (uint8_t)l;
     if (screen_lit) {
       draw_value(2, "LEVEL", l);
+    }
+    dirty = 1, changed_at = now;
+  }
+  int tn = clamp_int(saved.tone + (int)encoder(ENC_SELECT), -TONE_STEPS, TONE_STEPS);
+  if (tn != saved.tone) {
+    saved.tone = (int8_t)tn;
+    if (screen_lit) {
+      draw_value(3, "TONE", 5 * tn);
     }
     dirty = 1, changed_at = now;
   }
