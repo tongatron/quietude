@@ -9,6 +9,9 @@
  *   SELECT   tone: -50 dark .. 0 .. +50 bright (a click is 5)
  *   PRESETS  texture: none, rain, sea, wind, fan, fire (mixed in with the noise)
  *   ALGORITHM how much texture: 0 .. 100 (a click is 5)
+ *   KEYS     the first eight white keys (F3 .. F4) play scenes: the factory's, or the user's after SEL
+ *   SEL      switches between the factory's and the user's scenes
+ *   SAVE     then a scene key: store the present sound in that user slot
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
  *   MASTER   the FM-1's volume (the platform applies it; the screen shows it)
@@ -19,6 +22,7 @@
 #include "dsp/sleeptimer.h"
 #include "fm1.h"
 #include "ui/night.h"
+#include "ui/scenes.h"
 #include "ui/spectrum.h"
 
 #define MUL15(a, b) ((int32_t)(((int64_t)(a) * (int64_t)(b) + 16384) >> 15))
@@ -33,10 +37,16 @@ typedef struct {
   uint8_t texture; /* TEX_NONE .. TEX_FIRE */
   uint8_t tex_amt; /* 0 .. 100 */
   int8_t tone;     /* -TONE_STEPS .. TONE_STEPS */
+  scene_t user[SCENES]; /* the user's scenes; an unused one has colour SCENE_EMPTY */
 } saved_t;
-#define SAVED_MAGIC 0x46525303u /* "FRS" and a layout version */
-#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50, 0}
+#define SAVED_MAGIC 0x46525304u /* "FRS" and a layout version */
+#define EMPTY_SCENE {SCENE_EMPTY, 100, 70, 0, 0, 0}
+#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50, 0, {EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE}}
 static saved_t saved = SAVED_DEFAULT;
+
+/* which scene is sounding as it was stored (-1: the settings were turned by hand), and which bank the keys read */
+static int8_t cur_scene = -1, cur_bank;
+static int8_t save_armed; /* SAVE was pressed: the next scene key stores */
 
 /* ---- the sound. loop() writes the next parameters into the idle one of two buffers and flips the index;
  * audio() reads the index once per block. A parameter that changes mid-block is just a block late, and
@@ -194,13 +204,30 @@ static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi :
 #define FADE_ONE (32768 << 10)
 #define FADE_STEP (FADE_ONE / FADE_MS) /* per millisecond */
 
-/* The whole screen but the status rows, from the saved values: at power-on and when night mode lets go. */
-static void draw_all(void) {
-  clear(BLACK);
-  for (int b = 0; b < SPEC_BARS; b++) {
-    shown[b] = 0; /* the bars are gone with the clear */
+/* The title row: the scene that sounds, or what SAVE is waiting for, or the name. */
+static void draw_title(void) {
+  char t[20];
+  int i = 0;
+  const char *src = "FRUSCIO";
+  if (save_armed) {
+    src = "SAVE: KEY";
+  } else if (cur_scene >= 0 && cur_bank == 0) {
+    t[i++] = (char)('1' + cur_scene), t[i++] = ' ';
+    src = scene_factory_name[cur_scene];
+  } else if (cur_scene >= 0) {
+    src = "USER ";
+    for (const char *c = src; *c; c++) t[i++] = *c;
+    t[i++] = (char)('1' + cur_scene);
+    src = scene_empty(&saved.user[cur_scene]) ? " EMPTY" : "";
   }
-  draw_centered(0, SCREEN_W, 4, "FRUSCIO", ACCENT, FONT_BIG);
+  for (const char *c = src; *c; c++) t[i++] = *c;
+  t[i] = 0;
+  draw_centered(0, SCREEN_W, 4, t, ACCENT, FONT_BIG);
+}
+
+/* Title, colour name and the four values. */
+static void draw_controls(void) {
+  draw_title();
   draw_centered(0, SCREEN_W, NAME_Y, colour_name(saved.colour), WHITE, FONT_BIG);
   draw_value(0, "COLOUR", saved.colour);
   draw_value(1, "WIDTH", saved.width);
@@ -208,9 +235,31 @@ static void draw_all(void) {
   draw_value(3, "TONE", 5 * saved.tone);
 }
 
+static scene_t capture(void) {
+  scene_t c = {saved.colour, saved.width, saved.level, saved.texture, saved.tex_amt, saved.tone};
+  return c;
+}
+static int same(const scene_t *a, const scene_t *b) {
+  return a->colour == b->colour && a->width == b->width && a->level == b->level && a->texture == b->texture && a->tex_amt == b->tex_amt && a->tone == b->tone;
+}
+
+/* The whole screen but the status rows, from the saved values: at power-on and when night mode lets go. */
+static void draw_all(void) {
+  clear(BLACK);
+  for (int b = 0; b < SPEC_BARS; b++) {
+    shown[b] = 0; /* the bars are gone with the clear */
+  }
+  draw_controls();
+}
+
 void setup(void) {
   if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS || saved.texture >= TEX_COUNT || saved.tex_amt > 100 || saved.tone < -TONE_STEPS || saved.tone > TONE_STEPS) {
     saved = (saved_t)SAVED_DEFAULT;
+  }
+  for (int i = 0; i < SCENES; i++) {
+    if (!scene_valid(&saved.user[i])) {
+      scene_clear(&saved.user[i]); /* one bad slot does not cost the others */
+    }
   }
   sleeptimer_arm(&timer, saved.sleep);
   engine_init(&eng, micros() ^ 0x5EED1234u);
@@ -228,7 +277,8 @@ void loop(void) {
   static int32_t fade;
   static uint8_t play, dirty;
   static int drawn_sleep = -1;
-  static int drawn_fade = -1, drawn_master = -1, screen_lit = 1, master_seen = -1;
+  static int drawn_fade = -1, drawn_master = -1, screen_lit = 1, master_seen = -1, drawn_title = -1;
+  static uint32_t armed_at;
   uint32_t now = millis(), dt = now - last_ms, raw_dt = dt;
   last_ms = now;
   if (dt > 100) {
@@ -243,6 +293,9 @@ void loop(void) {
   }
   for (int e = 0; e < ENC_COUNT; e++) {
     touched |= encoder(e) != 0;
+  }
+  for (int k = 0; k < KEY_COUNT; k++) {
+    touched |= key_pressed(k);
   }
   if (touched) {
     night_touch(&night, now);
@@ -267,6 +320,7 @@ void loop(void) {
       sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
     }
   }
+  const scene_t before = capture();
   int c = clamp_int(saved.colour + 4 * accel(ENC_KNOB1, encoder(ENC_KNOB1)), 0, NOISE_COLOUR_BROWN);
   int w = clamp_int(saved.width + 2 * accel(ENC_KNOB2, encoder(ENC_KNOB2)), 0, 100);
   int l = clamp_int(saved.level + 2 * accel(ENC_KNOB3, encoder(ENC_KNOB3)), 0, 100);
@@ -307,6 +361,59 @@ void loop(void) {
     dirty = 1, changed_at = now;
     drawn_sleep = -99; /* redraw the bottom row */
   }
+  {
+    scene_t after = capture();
+    if (!same(&before, &after)) {
+      cur_scene = -1; /* turned by hand: no longer exactly that scene */
+    }
+  }
+
+  /* scenes: SEL switches the bank, SAVE then a scene key stores, a scene key alone plays it */
+  if (button_pressed(BTN_SEL)) {
+    cur_bank = !cur_bank;
+    cur_scene = -1;
+    save_armed = 0;
+  }
+  if (button_pressed(BTN_SAVE)) {
+    save_armed = !save_armed;
+    armed_at = now;
+  }
+  if (save_armed && now - armed_at > 6000) {
+    save_armed = 0;
+  }
+  for (int n = 0; n < SCENES; n++) {
+    if (!key_pressed(scene_key(n))) {
+      continue;
+    }
+    if (save_armed) {
+      saved.user[n] = capture();
+      cur_bank = 1, cur_scene = (int8_t)n, save_armed = 0;
+      dirty = 1, changed_at = now;
+    } else {
+      const scene_t *sc = cur_bank == 0 ? &scene_factory[n] : &saved.user[n];
+      cur_scene = (int8_t)n;
+      if (!scene_empty(sc)) {
+        saved.colour = sc->colour, saved.width = sc->width, saved.level = sc->level;
+        saved.texture = sc->texture, saved.tex_amt = sc->tex_amt, saved.tone = sc->tone;
+        dirty = 1, changed_at = now;
+        drawn_sleep = -99; /* the texture row */
+        if (screen_lit) {
+          draw_controls();
+        }
+      }
+    }
+  }
+  {
+    int key = save_armed ? 1000 : cur_scene < 0 ? -1 : cur_bank * 100 + cur_scene + (cur_bank && scene_empty(&saved.user[cur_scene]) ? 50 : 0);
+    if (screen_lit && key != drawn_title) {
+      drawn_title = key;
+      draw_title();
+    }
+  }
+  for (int n = 0; n < SCENES; n++) {
+    led_key(scene_key(n), !night.on && (save_armed || n == cur_scene));
+  }
+
   int s = clamp_int(saved.sleep + (int)encoder(ENC_KNOB4), 0, SLEEP_STEPS - 1);
   if (s != saved.sleep) {
     saved.sleep = (uint8_t)s;

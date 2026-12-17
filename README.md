@@ -65,7 +65,7 @@ Read `docs/foma.md` ("Commands" and "When it goes wrong") first: it also covers 
 
 ## Not built yet
 
-Scenes (factory and user banks).
+Key lock (REC held): the only item left on the roadmap.
 See `docs/design.html`.
 
 ## License

@@ -167,7 +167,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
-   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4); le texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) e il tono (SELECT); mancano le scene. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
+   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4); le texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) il tono (SELECT) e le scene; manca il blocco tasti. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
    <h3>Cosa fare adesso</h3>
    <ol class="todo">
     <li>Fai il backup completo della FM-1 e verifica di saper tornare al firmware ufficiale V15.</li>
@@ -219,7 +219,8 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
     <tr><td>Modalità notte</td><td class="ok">fatta</td><td>HOME tenuto 1 secondo: schermo nero e luce di PLAY spenta; qualsiasi comando accende lo schermo per 5 secondi. Il firmware non ha un comando per la retroilluminazione dello schermo: lo rende nero, ma non è verificato quanta luce resta. Provata in emulatore, non sulla FM-1</td></tr>
     <tr><td>Texture (pioggia, mare, vento, ventola, fuoco)</td><td class="ok">fatte</td><td>generate dal vivo, senza registrazioni; livello uguale al rumore, misurato. Provate su computer e in emulatore, non ancora sulla FM-1 e non ascoltate</td></tr>
     <tr><td>Tono</td><td class="ok">fatto</td><td>SELECT: da −50 (scuro) a +50 (chiaro), 21 posizioni; il livello resta entro 1 dB. Provato in test su computer e in emulatore, non ascoltato né provato sulla FM-1</td></tr>
-    <tr><td>Scene e banchi utente</td><td class="no">non ancora</td><td></td></tr>
+    <tr><td>Scene</td><td class="ok">fatte</td><td>otto scene di fabbrica e otto tue sui primi otto tasti bianchi (F3–F4); SAVE più un tasto salva il suono attuale. Le scene di fabbrica sono scelte a ragionamento, non a orecchio, e vanno ritoccate sulla FM-1. Provate in emulatore, non sulla FM-1</td></tr>
+    <tr><td>Blocco tasti</td><td class="no">non ancora</td><td>REC tenuto, previsto</td></tr>
     <tr><td>Prova sulla FM-1 vera</td><td class="ok">fatta</td><td>installato e funzionante su una FM-1 con bootloader <code>m-bootloader 2.4-395e6cc</code> e chip flash <code>0x856014 (old)</code>, 1 MiB. Non provato sulle FM-1 con la flash nuova (UC25HQ80)</td></tr>
     <tr><td>Prove a lungo termine</td><td class="unk">non fatte</td><td>una notte intera e la durata della batteria non sono state provate</td></tr>
     <tr><td>Carico della CPU</td><td class="unk">non misurato</td><td>non misurato; sulla FM-1 provata funziona, ma non si sa con quanto margine</td></tr>
@@ -242,6 +243,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <li><b>ALGORITHM: quantità di texture</b>, da 0 a 100, a passi di 5. Con 0 si sente solo il rumore, con 100 solo la texture. Il volume resta lo stesso a ogni quantità. Scelta e quantità sono scritte in basso a sinistra.</li>
    <li><b>HOME tenuto premuto 1 secondo: modalità notte</b>. Lo schermo diventa nero e la luce del tasto PLAY si spegne; il suono continua. Qualsiasi manopola, tasto o MASTER accende lo schermo per 5 secondi, poi torna nero. Un altro secondo di HOME esce dalla modalità. All'accensione la modalità è sempre spenta.</li>
    <li><b>SELECT: tono</b>, da −50 a +50 a passi di 5. Sotto zero il suono si scurisce: un filtro taglia gli acuti, fino a circa 280 Hz. Sopra zero si schiarisce: gli acuti sopra circa 1 kHz salgono fino a 8 dB. A zero non cambia nulla. Il volume resta lo stesso per tutto il percorso.</li>
+   <li><b>Scene: i primi otto tasti bianchi</b> (F3, G3, A3, B3, C4, D4, E4, F4; nell'emulatore Z X C V B N M e la virgola). Ognuno richiama un suono: colore, larghezza, livello, texture e tono. Il timer non fa parte della scena. Lo schermo scrive in alto il nome (per esempio «4 RAIN») e la luce del tasto resta accesa.</li>
+   <li><b>Banchi</b>: all'inizio i tasti suonano le otto scene di fabbrica (bianco, rosa, marrone, pioggia, mare, vento, ventola, fuoco). <b>SEL</b> passa alle tue otto, tutte vuote finché non ne salvi.</li>
+   <li><b>Salvare</b>: regola il suono, premi <b>SAVE</b> (in alto compare «SAVE: KEY» e si accendono gli otto tasti), poi il tasto dove metterlo, entro 6 secondi. Il suono va nello slot utente di quel tasto e i tasti passano al banco utente. Ruotando una manopola il nome in alto torna «FRUSCIO», perché non è più esattamente quella scena. Le tue scene si ricordano allo spegnimento, ma vengono scritte in memoria solo a riproduzione ferma.</li>
    <li>Le altre manopole, i tasti e i pulsanti non fanno ancora niente.</li>
   </ul>
   <p>Lo schermo mostra in basso lo spettro: con il bianco le barre sono pari, con il rosa scendono dolcemente verso destra, con il marrone scendono ripide.</p>
@@ -541,7 +545,7 @@ void audio(int32_t *out, uint32_t frames) {
 │  ├─ dsp/sleeptimer.c   ✓ timer di spegnimento, ultimo minuto in dissolvenza
 │  ├─ dsp/tone.c         ✓ tono: filtro scuro e ripiano chiaro, livello compensato
 │  ├─ dsp/mixer.c        ○ strati
-│  ├─ app/scenes.c       ○ scene di fabbrica e utente
+│  ├─ ui/scenes.c        ✓ otto scene di fabbrica, otto utente, tasti bianchi
 │  ├─ ui/night.c         ✓ modalità notte: HOME tenuto, tocco che sveglia lo schermo
 │  └─ ui/spectrum.c      ✓ FFT a 256 punti e 24 barre
 ├─ tools/gen_tables.py   ✓ tabelle dell'analizzatore
@@ -551,6 +555,7 @@ void audio(int32_t *out, uint32_t frames) {
 │  ├─ ui_test.c          ✓ analizzatore dello schermo (20 controlli)
 │  ├─ texture_test.c     ✓ livello, DC, carattere di ogni texture (76 controlli)
 │  ├─ tone_test.c        ✓ risposta in frequenza, livello, DC del tono
+│  ├─ scenes_test.c      ✓ scene valide, tasti, slot vuoti
 │  ├─ sleeptimer_test.c  ✓ timer: durate, scatto, dissolvenza
 │  └─ night_test.c       ✓ notte: pressione lunga, risveglio di 5 s
 └─ docs/                 questo sito (design.html) e il README di foma</code></pre>
