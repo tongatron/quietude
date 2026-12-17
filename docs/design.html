@@ -138,6 +138,22 @@ footer{font-size:14px;color:var(--dim)}
 
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim);font-weight:400}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.btnbig{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 24px;border-radius:999px;border:0;background:var(--pink);color:#2a1118;font:700 17px "Inter Tight",sans-serif;cursor:pointer}
+.btnbig:hover{filter:brightness(1.08)}
+.emu{width:100%;max-width:560px;height:780px;border:1px solid var(--line);border-radius:16px;background:#f4f4f2;display:block}
+.fw-grid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
+@media(max-width:900px){.fw-grid{grid-template-columns:minmax(0,1fr)}.emu{height:720px}}
+.st td:first-child{white-space:normal}
+.ok{color:#8fd19a;font-weight:700}.no{color:#ffb86b;font-weight:700}.unk{color:var(--dim);font-weight:700}
+details.how{background:#2a1f1c;border-radius:12px;padding:6px 18px;margin:18px 0}
+details.how summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--pink)}
+details.how h4{margin:16px 0 6px}
+details.how ul,details.how ol{margin:6px 0 12px;padding-left:22px}
+dialog#inst{max-width:640px;width:calc(100% - 32px);background:#241a17;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px 26px}
+dialog#inst::backdrop{background:rgba(0,0,0,.65)}
+dialog#inst h3{margin-top:0}
+dialog#inst .x{float:right;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer}
+dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin:12px 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -151,12 +167,12 @@ footer{font-size:14px;color:var(--dim)}
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
-   <div class="rec"><p><b>Emulatore del firmware vero:</b> <a href="/emulator/">fm1-whitenoise.tongatron.org/emulator/</a>. È il codice C di questo repository compilato per il browser, con lo schermo, il rosa/bianco/marrone e lo spettro. Il prototipo qui accanto invece è solo un disegno dell'idea: è scritto in JavaScript e ha molte più funzioni di quelle già realizzate. <a href="https://github.com/tongatron/FM1-whitenoise">Il codice</a> è in un repository privato.</p></div>
+   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento non è ancora sviluppato</b>, e nemmeno texture e modalità notte. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
    <h3>Cosa fare adesso</h3>
    <ol class="todo">
     <li>Fai il backup completo della FM-1 e verifica di saper tornare al firmware ufficiale V15.</li>
-    <li>Installa Docker, clona foma, lancia <code>./fm1 dev</code> e apri Claude Code in quella cartella con il <a href="#ai">CLAUDE.md qui sotto</a>.</li>
-    <li>Prova il prototipo qui accanto e scegli le scene che vuoi davvero sul dispositivo.</li>
+    <li>Prova l'<a href="#firmware">emulatore</a>: premi Switch on, poi PLAY.</li>
+    <li>Il prototipo qui accanto è il disegno del progetto completo, non il firmware: serve a scegliere le scene che vuoi davvero.</li>
    </ol>
   </div>
 
@@ -175,14 +191,84 @@ footer{font-size:14px;color:var(--dim)}
    </div>
    <div class="kbwrap"><div class="kb" id="kb"></div></div>
    <p class="legend" id="legend"></p>
-   <p class="legend">Premi PLAY. L'audio è generato nel browser con gli stessi algoritmi proposti per il firmware. Il pannello è semplificato e non in scala; i nomi dei comandi sono quelli della FM-1.</p>
+   <p class="legend"><b>Prototipo del progetto completo, non il firmware.</b> Premi PLAY. L'audio è generato nel browser con gli stessi algoritmi proposti per il firmware. Il pannello è semplificato e non in scala; i nomi dei comandi sono quelli della FM-1.</p>
   </div>
  </div>
 </header>
 
 <nav class="links" aria-label="Sezioni"><div class="scroll">
- <a href="#concetto">Concetto</a><a href="#hardware">Hardware</a><a href="#audio">Motore audio</a><a href="#interfaccia">Interfaccia</a><a href="#architettura">Architettura</a><a href="#strumenti">Strumenti</a><a href="#ai">Lavorare con l'AI</a><a href="#tappe">Tappe</a><a href="#rischi">Rischi</a><a href="#fonti">Fonti</a>
+ <a href="#firmware">Firmware</a><a href="#concetto">Concetto</a><a href="#hardware">Hardware</a><a href="#audio">Motore audio</a><a href="#interfaccia">Interfaccia</a><a href="#architettura">Architettura</a><a href="#strumenti">Strumenti</a><a href="#ai">Lavorare con l'AI</a><a href="#tappe">Tappe</a><a href="#rischi">Rischi</a><a href="#fonti">Fonti</a>
 </div></nav>
+
+<section class="band" id="firmware"><div class="wrap">
+ <h2>Il firmware: provalo qui, poi installalo</h2>
+ <div class="fw-grid">
+  <div>
+   <iframe class="emu" src="/emulator/?embed=1" title="Emulatore del firmware Fruscio" allow="autoplay"></iframe>
+   <p class="small" style="margin-top:10px">È il codice C del firmware compilato per il browser. Premi <b>Switch on</b> e poi <b>PLAY</b>: il suono parte solo dopo un tuo clic.</p>
+  </div>
+  <div>
+   <h3>Stato di sviluppo</h3>
+   <table class="st">
+    <tr><td>Rumore bianco, rosa, marrone</td><td class="ok">fatto</td><td>generati dal vivo, senza loop; il controllo COLORE va da bianco a marrone</td></tr>
+    <tr><td>Larghezza stereo e livello</td><td class="ok">fatto</td><td>due rumori indipendenti a sinistra e a destra, o mono</td></tr>
+    <tr><td>PLAY con dissolvenza</td><td class="ok">fatto</td><td>2 secondi in entrata e in uscita</td></tr>
+    <tr><td>Spettro sullo schermo</td><td class="ok">fatto</td><td>24 barre, aggiornate circa 12 volte al secondo</td></tr>
+    <tr><td>Salvataggio delle impostazioni</td><td class="ok">fatto</td><td>solo a riproduzione ferma</td></tr>
+    <tr><td><b>Timer di spegnimento</b></td><td class="no">non ancora</td><td>oggi non c'è: il suono si ferma solo con PLAY. È la tappa «Notte»</td></tr>
+    <tr><td>Modalità notte</td><td class="no">non ancora</td><td>schermo e LED non si spengono da soli</td></tr>
+    <tr><td>Texture (pioggia, mare, vento…)</td><td class="no">non ancora</td><td></td></tr>
+    <tr><td>Tono, scene, banchi utente</td><td class="no">non ancora</td><td></td></tr>
+    <tr><td>Prova sulla FM-1 vera</td><td class="unk">mai fatta</td><td>compila con la toolchain ufficiale ed è provato in emulatore; mai installato su un dispositivo</td></tr>
+    <tr><td>Ascolto</td><td class="unk">non fatto</td><td>lo spettro è misurato con test automatici, il suono non è stato ascoltato</td></tr>
+    <tr><td>Carico della CPU</td><td class="unk">non misurato</td><td>l'emulatore non lo rappresenta; se pesasse troppo si sentirebbero interruzioni</td></tr>
+   </table>
+   <p class="small">Misure su computer: pendenze +0,01 / −3,00 / −5,95 dB per ottava (bianco, rosa, marrone), livello costante entro 0,08 dB tra i colori, componente continua sotto −79 dBFS, nessun clip in 10 minuti. 96 controlli automatici, tutti superati.</p>
+   <p style="margin-top:22px"><button class="btnbig" type="button" id="inst-open">Install</button></p>
+  </div>
+ </div>
+
+ <details class="how"><summary>Come si usa</summary>
+  <h4>Sulla FM-1 (e nell'emulatore)</h4>
+  <ul>
+   <li><b>PLAY</b>: avvia e ferma il rumore, con una dissolvenza di 2 secondi. Il LED è acceso mentre suona.</li>
+   <li><b>KNOB1: colore</b>. Da 0 (bianco, piatto) a 64 (rosa, −3 dB per ottava) a 128 (marrone, −6 dB per ottava). Lo schermo mostra il nome: WHITE, WHITE-PINK, PINK, PINK-BROWN, BROWN.</li>
+   <li><b>KNOB2: larghezza stereo</b>, da 0 (mono) a 100 (due rumori indipendenti).</li>
+   <li><b>KNOB3: livello</b>, da 0 a 100. È una regolazione fine; il volume vero è MASTER.</li>
+   <li><b>MASTER</b>: il volume della FM-1. Lo applica la piattaforma, lo schermo ne mostra il valore.</li>
+   <li>Le altre manopole, i tasti e i pulsanti non fanno ancora niente.</li>
+  </ul>
+  <p>Lo schermo mostra in basso lo spettro: con il bianco le barre sono pari, con il rosa scendono dolcemente verso destra, con il marrone scendono ripide.</p>
+  <p>Colore, larghezza e livello si ricordano allo spegnimento, ma vengono salvati solo quando non suona nulla, almeno due secondi dopo l'ultima modifica. Se spegni mentre suona, l'ultima modifica può andare persa.</p>
+  <h4>Nell'emulatore</h4>
+  <ul>
+   <li>Premi <b>Switch on</b>, poi clicca <b>PLAY</b> sul pannello.</li>
+   <li>Le manopole si girano trascinandole o con la rotella del mouse (o due dita sul trackpad) mentre il puntatore è sopra.</li>
+   <li><b>Restart</b> riavvia il firmware; <b>Forget settings</b> cancella le impostazioni salvate.</li>
+   <li>Il volume dell'emulatore dipende anche da quello del computer.</li>
+  </ul>
+ </details>
+</div></section>
+
+<dialog id="inst">
+ <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
+ <h3>Installare Fruscio sulla FM-1</h3>
+ <div class="warn"><b>Prima di tutto.</b> Questo firmware <b>non è mai stato provato su una FM-1 vera</b>. Installarlo è a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
+ <p><a class="btnbig" href="/download/fruscio-0.1.fwsc" download>Scarica fruscio-0.1.fwsc</a></p>
+ <p class="small">Versione 0.1 · identità FM-1_951 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <h4>Con M-Flasher</h4>
+ <ol>
+  <li>Scarica il file qui sopra sul computer.</li>
+  <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
+  <li>Scegli il file <code>fruscio-0.1.fwsc</code> e conferma l'installazione.</li>
+  <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
+ </ol>
+ <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>
+ <h4>Alternativa: l'installatore del browser</h4>
+ <p>Da Chrome o Edge, apri <a href="/emulator/#install">l'emulatore completo, scheda Install</a>, collega la FM-1 e segui le istruzioni a schermo. Nessun altro programma da installare.</p>
+ <h4>Se non parte</h4>
+ <p>Tieni premuto <b>OCT−</b> mentre accendi la FM-1: entra nel recupero USB (senza suono, solo aggiornamento). Da lì puoi installare di nuovo, o tornare al firmware ufficiale dalla scheda Rescue dell'emulatore completo.</p>
+</dialog>
 
 <section class="band alt" id="concetto"><div class="wrap">
  <h2>Genera invece di registrare: in una notte il rumore non si ripete mai</h2>
@@ -200,7 +286,7 @@ footer{font-size:14px;color:var(--dim)}
  <p>Dati presi dagli header dello SDK ufficiale (<code>fm1.h</code>, <code>fm1_block.h</code>), dal reverse engineering della community e dalla scheda del produttore.</p>
  <div class="figs">
   <div class="fig"><b>240×240</b><p>Schermo TFT a colori da 1,54″ in RGB565, aggiornato a bande di 240×16 pixel via DMA</p></div>
-  <div class="fig"><b>44,1 kHz</b><p>Blocchi da 128 frame stereo (2,9 ms), campioni a 24 bit (Q23) verso un DAC I²S</p></div>
+  <div class="fig"><b>44,1 kHz</b><p>Blocchi da 256 frame stereo (5,8 ms) in foma, campioni a 24 bit (Q23) verso un DAC I²S</p></div>
   <div class="fig"><b>27 · 14 · 7</b><p>Tasti F3–G5 e pulsanti, tutti con LED; encoder senza fine; più il potenziometro MASTER</p></div>
   <div class="fig"><b>2000 mAh</b><p>Batteria; circa 12 ore dichiarate dal produttore, non misurate da terzi</p></div>
  </div>
@@ -249,7 +335,7 @@ footer{font-size:14px;color:var(--dim)}
      <text x="36" y="180">LFO lento e deriva</text><text x="266" y="180">mid/side, da mono a largo</text><text x="496" y="180">rampe, dissolvenza</text><text x="726" y="180">soft clip e DC blocker</text>
      <text x="496" y="280">DAC I²S a 24 bit</text><text x="726" y="280">registrazione e misure</text>
     </g>
-    <text x="465" y="103" font-size="13" fill-opacity=".72" text-anchor="middle">un blocco da 128 frame ogni 2,9 ms</text>
+    <text x="465" y="103" font-size="13" fill-opacity=".72" text-anchor="middle">un blocco da 256 frame ogni 5,8 ms</text>
    </g>
   </svg>
   </div>
@@ -285,8 +371,8 @@ footer{font-size:14px;color:var(--dim)}
  </div>
 
  <div class="codehead"><h3>Il nucleo del generatore</h3><button class="copy" data-for="c-dsp">Copia</button></div>
-<pre><code id="c-dsp">/* src/dsp/noise.c — schizzo per foma: audio() somma in out, L R L R, ±32767.
-   Non ancora compilato né provato sulla FM-1. */
+<pre><code id="c-dsp">/* Schizzo iniziale del progetto. Il codice reale, compilato e misurato, è in src/dsp/noise.c:
+   stati a 24 bit (Q8), bianco simmetrico, COLORE 0–128 e livelli tarati con i test. */
 #include &lt;stdint.h&gt;
 
 typedef struct { uint32_t s; int32_t b0, b1, b2, br; } noise_t;
@@ -336,7 +422,7 @@ void audio(int32_t *out, uint32_t frames) {
     }
 }
 /* tono, texture, DC blocker e soft_clip() stanno in filters.c e textures.c */</code></pre>
- <p class="small" style="margin-top:12px">Il costo è minimo: un blocco dura 2,9 ms, e generare rumore con qualche filtro pesa molto meno di un motore FM a sei operatori. La parte più costosa è lo spettro sullo schermo, una FFT a 256 punti 30 volte al secondo, che gira nel task di controllo e non nell'audio.</p>
+ <p class="small" style="margin-top:12px">Il costo è minimo: un blocco dura 5,8 ms, e generare rumore con qualche filtro pesa molto meno di un motore FM a sei operatori. La parte più costosa è lo spettro sullo schermo, una FFT a 256 punti circa 12 volte al secondo, che gira nel task di controllo e non nell'audio.</p>
 </div></section>
 
 <section class="band" id="interfaccia"><div class="wrap">
@@ -360,7 +446,7 @@ void audio(int32_t *out, uint32_t frames) {
  <table class="stack">
   <thead><tr><th>Comando</th><th>Funzione</th><th>Note</th></tr></thead>
   <tbody>
-   <tr><td>MASTER</td><td>Volume</td><td>limitato dal volume massimo impostato in GLO</td></tr>
+   <tr><td>MASTER</td><td>Volume</td><td>il volume della FM-1: lo applica la piattaforma, il firmware lo legge solo per mostrarlo</td></tr>
    <tr><td>K1–K4</td><td>Parametri della schermata</td><td>le quattro schede in basso</td></tr>
    <tr><td>SELECT</td><td>Scorre righe e opzioni</td><td>strati, impostazioni, durata del timer</td></tr>
    <tr><td>PRESETS</td><td>Scena precedente o successiva</td><td>come i tasti bianchi</td></tr>
@@ -412,7 +498,7 @@ void audio(int32_t *out, uint32_t frames) {
    </g>
    <g font-family="Inter Tight, Inter, sans-serif" fill="currentColor">
     <g font-size="15" font-weight="600">
-     <text x="36" y="64">Legge i parametri</text><text x="346" y="64">Genera 128 frame</text><text x="656" y="64">Copia per lo spettro</text>
+     <text x="36" y="64">Legge i parametri</text><text x="346" y="64">Genera 256 frame</text><text x="656" y="64">Copia per lo spettro</text>
      <text x="40" y="173">Parametri × 2 + indice</text><text x="660" y="173">Anello di campioni</text>
      <text x="34" y="290">Pannello e MIDI</text><text x="269" y="290">Stato</text><text x="504" y="290">Disegno</text><text x="739" y="290">Flash</text>
     </g>
@@ -421,7 +507,7 @@ void audio(int32_t *out, uint32_t frames) {
      <text x="34" y="312">tasti, encoder, CC</text><text x="269" y="312">scena, timer, notte</text><text x="504" y="312">bande 240×16 in DMA</text><text x="739" y="312">CRC, due settori</text>
      <text x="168" y="128">all'inizio del blocco</text>
      <text x="366" y="226">scrive la copia libera,</text><text x="366" y="242">poi cambia l'indice</text>
-     <text x="600" y="226">FFT a 256 punti,</text><text x="600" y="242">30 volte al secondo</text>
+     <text x="600" y="226">FFT a 256 punti,</text><text x="600" y="242">circa 12 volte al secondo</text>
      <text x="470" y="140" text-anchor="middle" fill="#ff8fa6" fill-opacity="1">mai flash, disegno o allocazioni nell'interrupt</text>
     </g>
    </g>
@@ -438,24 +524,23 @@ void audio(int32_t *out, uint32_t frames) {
   </ul>
   <div>
    <div class="codehead" style="margin-top:0"><h3>Struttura del progetto</h3><button class="copy" data-for="c-tree">Copia</button></div>
-<pre><code id="c-tree">fruscio/
-├─ CLAUDE.md             regole per l'agente
-├─ firmware.json         nome, versione, opzioni (foma)
+<pre><code id="c-tree">FM1-whitenoise/                  (✓ fatto · ○ da fare)
+├─ CLAUDE.md             ✓ regole per l'agente
+├─ firmware.json         ✓ nome, versione, opzioni (foma)
 ├─ src/
-│  ├─ main.c             setup, loop, audio: solo collegamenti
-│  ├─ dsp/noise.c        generatori e COLORE
-│  ├─ dsp/filters.c      SVF, one-pole, DC blocker, limitatore
-│  ├─ dsp/textures.c     pioggia, mare, vento, ventola, camino
-│  ├─ dsp/mixer.c        strati, ampiezza, rampe, timer
-│  ├─ app/scenes.c       scene di fabbrica e utente
-│  ├─ app/controls.c     tasti, encoder, LED → azioni
-│  ├─ app/store.c        impostazioni in flash (CRC, A/B)
-│  └─ ui/                home, mix, colore, timer, glo, notte
-├─ tools/                font e icone → array C (Pillow)
-└─ tests/
-   ├─ spectrum_test.c    pendenze, DC, clip, RMS
-   ├─ golden/*.png       screenshot attesi
-   └─ test_ui.py         fm1-playwright: tasti, encoder</code></pre>
+│  ├─ main.c             ✓ pannello e schermo: PLAY, K1 colore, K2 larghezza, K3 livello
+│  ├─ dsp/noise.c        ✓ generatori e COLORE (bianco, rosa, marrone)
+│  ├─ dsp/engine.c       ✓ coppia stereo, rampe, DC blocker, larghezza, soft clip
+│  ├─ dsp/textures.c     ○ pioggia, mare, vento, ventola, camino
+│  ├─ dsp/mixer.c        ○ strati, timer
+│  ├─ app/scenes.c       ○ scene di fabbrica e utente
+│  └─ ui/spectrum.c      ✓ FFT a 256 punti e 24 barre
+├─ tools/gen_tables.py   ✓ tabelle dell'analizzatore
+├─ tests/
+│  ├─ run.sh             ✓ lancia tutto, anche con sanitizer e taratura
+│  ├─ spectrum_test.c    ✓ pendenze, DC, clip, RMS, stereo (76 controlli)
+│  └─ ui_test.c          ✓ analizzatore dello schermo (20 controlli)
+└─ docs/                 questo sito (design.html) e il README di foma</code></pre>
   </div>
  </div>
 </div></section>
@@ -517,46 +602,38 @@ void audio(int32_t *out, uint32_t frames) {
 
  <div class="two">
   <div>
-   <div class="codehead"><h3>CLAUDE.md di partenza</h3><button class="copy" data-for="c-claude">Copia</button></div>
-<pre><code id="c-claude"># Fruscio: firmware rumore per M-VAVE FM-1
+   <div class="codehead"><h3>CLAUDE.md (versione reale, riassunta)</h3><button class="copy" data-for="c-claude">Copia</button></div>
+<pre><code id="c-claude"># Fruscio (CLAUDE.md reale, riassunto: l'originale è in inglese)
 
-Macchina del rumore: bianco/rosa/marrone generati dal vivo,
-texture procedurali, timer con dissolvenza, modalità notte.
-Base: foma (poi fm1-base).
+Base: foma. platform/ non si tocca.
 
-## Hardware
-- Audio 44 100 Hz, blocchi da 128 frame stereo.
-  In foma audio() somma in out: L R L R, ±32767.
-- Schermo 240×240 RGB565; ridisegna solo le zone cambiate.
-- 27 tasti F3–G5 e 14 pulsanti, tutti con LED;
-  7 encoder senza fine; potenziometro MASTER.
+## Il chip
+- Niente FPU, niente divisione a 64 bit, niente libc.
+- audio(): 256 frame a 44 100 Hz (5,8 ms), SOMMA in out,
+  L R L R, ±32767. MASTER è il volume: lo applica la piattaforma.
 
-## Regole d'oro
-- In audio(): niente allocazioni, flash, disegno, print,
-  attese, divisioni, float lento.
-- DSP solo in src/dsp/, C99 in virgola fissa,
-  senza header di piattaforma.
-- Parametri da loop() ad audio(): doppio buffer + indice.
-  Ogni cambio passa per una rampa.
-- Flash solo da loop(): record versionati con CRC su due
-  settori, mai mentre il timer è attivo.
-- Non toccare updater, bootloader o rescue.
-  Non flashare mai: lo fa l'umano.
-
-## Verifiche, dopo ogni modifica
-- tests/run.sh: pendenze tra 100 Hz e 10 kHz
-  (bianco 0, rosa −3, marrone −6 dB/ottava, ±0,5),
-  DC sotto −60 dBFS, nessun clip in 10 minuti,
-  RMS dei colori entro ±1 dB.
-- Screenshot di ogni schermata in build/ui/,
-  confrontati con tests/golden/.
+## Regole
+1. In audio() solo engine_render(): niente allocazioni,
+   flash, disegno, print, attese, divisioni, float.
+2. DSP in C99 intero, senza header di piattaforma:
+   i test compilano gli stessi file della FM-1.
+3. Stati dei filtri a 24 bit (Q8), moltiplicazioni arrotondate:
+   evita la componente continua.
+4. Parametri da loop() ad audio(): doppio buffer + indice;
+   il motore scivola verso ogni valore.
+5. Flash solo da loop() e solo in silenzio.
+6. Non flashare mai la FM-1: lo fa l'umano.
+7. Dopo ogni modifica ai filtri: tests/run.sh --calibrate
+   e tests/run.sh.
 
 ## Fatto vuol dire
-Test verdi, screenshot controllati,
-10 minuti di emulatore senza underrun.</code></pre>
+tests/run.sh verde (96 controlli) e ./fm1 build ok:
+pendenze 0 / −3 / −6 dB per ottava ±0,5, livello ±1 dB,
+DC sotto −60 dBFS, nessun clip in 10 minuti.
+In più: emulatore guardato e screenshot.</code></pre></code></pre>
   </div>
   <div>
-   <div class="codehead"><h3>Il primo prompt</h3><button class="copy" data-for="c-prompt">Copia</button></div>
+   <div class="codehead"><h3>Il primo prompt (già eseguito)</h3><button class="copy" data-for="c-prompt">Copia</button></div>
 <pre><code id="c-prompt">Leggi CLAUDE.md e platform/fm1.h.
 Primo traguardo: il rumore suona.
 
@@ -567,8 +644,7 @@ Primo traguardo: il rumore suona.
    integratore con perdita, COLORE 0–127) finché
    i test passano.
 3. In main.c: K1 = COLORE, PLAY = avvia/ferma con rampa
-   di 2 s, MASTER = volume (se la piattaforma lo espone,
-   altrimenti K4). Sullo schermo: nome del colore grande
+   di 2 s, MASTER = volume (lo applica la piattaforma). Sullo schermo: nome del colore grande
    e 24 barre di spettro.
 4. Avvia ./fm1 dev, fai uno screenshot della schermata
    e mostrami l'esito dei test.
@@ -882,13 +958,13 @@ $('gal').innerHTML=GAL.map(([s,cap],i)=>`<figure><div class="bezel"><canvas clas
 function drawGallery(){GAL.forEach(([s,,st],i)=>{const c=$('gal'+i).getContext('2d');draw(c,Object.assign({screen:s,vol:70,lock:false,batt:.82,toast:'',bars:theoryBars(st.c,st.t,st.seed)},st));});}
 
 /* ---------- roadmap ---------- */
-const ROAD=[['Preparazione','Backup, ritorno a V15, foma in Docker, emulatore aperto, CLAUDE.md scritto.',.5,'mezzo weekend'],
- ['Primo suono','Bianco, rosa e marrone, COLORE, PLAY con rampa, test sulle pendenze.',1,'un weekend'],
- ['Interfaccia','Mockup nel Designer, schermate HOME, COLORE e TIMER, font e palette, screenshot di riferimento.',1,'un weekend'],
- ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',1,'un weekend'],
- ['Texture e strati','Pioggia, mare, vento, ventola, camino; mixer a quattro strati; sedici scene di fabbrica.',2,'due weekend'],
- ['Release','Passaggio a fm1-base, CI con toolchain ed emulatore, installer su GitHub Pages, segnalazione a Firmware Hub e awesome-fm-1.',1,'un weekend']];
-$('road').innerHTML=ROAD.map(([h,p,w,l])=>`<div class="r"><h3>${h}</h3><div><p>${p}</p><div class="bar"><span style="width:${w/2*100}%"></span></div><small>${l}</small></div></div>`).join('');
+const ROAD=[['Preparazione','Backup, ritorno a V15, foma in Docker, emulatore aperto, CLAUDE.md scritto.',1,'fatta (il backup della FM-1 resta a te)'],
+ ['Primo suono','Bianco, rosa e marrone, COLORE, PLAY con rampa, test sulle pendenze.',1,'fatta: misurata sul computer, mai ascoltata né provata sulla FM-1'],
+ ['Interfaccia','Mockup nel Designer, schermate HOME, COLORE e TIMER, font e palette, screenshot di riferimento.',.2,'in parte: una sola schermata, con spettro; niente Designer, niente screenshot di riferimento'],
+ ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',.1,'solo i salvataggi; il timer non c’è ancora'],
+ ['Texture e strati','Pioggia, mare, vento, ventola, camino; mixer a quattro strati; sedici scene di fabbrica.',0,'non iniziata'],
+ ['Release','Passaggio a fm1-base, CI con toolchain ed emulatore, installer su GitHub Pages, segnalazione a Firmware Hub e awesome-fm-1.',.2,'in parte: sito e emulatore online; il repository è privato']];
+$('road').innerHTML=ROAD.map(([h,p,w,l])=>`<div class="r"><h3>${h}</h3><div><p>${p}</p><div class="bar"><span style="width:${w*100}%"></span></div><small>${l}</small></div></div>`).join('');
 
 /* ---------- copy buttons ---------- */
 document.querySelectorAll('button.copy').forEach(b=>b.addEventListener('click',async()=>{const t=$(b.dataset.for).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiato';}catch(e){b.textContent='Copia non riuscita';}setTimeout(()=>{b.textContent='Copia';},1600);}));
@@ -912,6 +988,9 @@ const H=window.claude&&window.claude.hot;
 if(H&&H.snapshot)H.snapshot(()=>{const o={};KEEP.forEach(k=>o[k]=S[k]);return {S:o,user};});
 if(H&&H.ready)H.ready(start);else start(H&&H.data);
 }
+
+/* ---------- install dialog ---------- */
+(()=>{const d=document.getElementById('inst');document.getElementById('inst-open').addEventListener('click',()=>d.showModal());document.getElementById('inst-close').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close();});})();
 </script>
 </body>
 </html>

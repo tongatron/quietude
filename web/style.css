@@ -362,3 +362,9 @@ pre {
 .console .err {
   color: var(--bad);
 }
+
+/* ?embed: the emulator inside another page, without the Install and Rescue tabs */
+html.embed body > header,
+html.embed footer {
+  display: none;
+}
