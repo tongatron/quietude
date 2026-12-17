@@ -223,7 +223,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
     <tr><td>Blocco tasti</td><td class="ok">fatto</td><td>REC tenuto 2 secondi. Provato in emulatore, non sulla FM-1</td></tr>
     <tr><td>Prova sulla FM-1 vera</td><td class="ok">fatta</td><td>installato e funzionante su una FM-1 con bootloader <code>m-bootloader 2.4-395e6cc</code> e chip flash <code>0x856014 (old)</code>, 1 MiB. Non provato sulle FM-1 con la flash nuova (UC25HQ80)</td></tr>
     <tr><td>Prove a lungo termine</td><td class="unk">non fatte</td><td>una notte intera e la durata della batteria non sono state provate</td></tr>
-    <tr><td>Carico della CPU</td><td class="unk">non misurato</td><td>non misurato; sulla FM-1 provata funziona, ma non si sa con quanto margine</td></tr>
+    <tr><td>Carico della CPU</td><td class="unk">strumento pronto, misura da fare</td><td>il firmware misura quanto dura ogni blocco audio sul chip (tasto ARP). Sul computer, texture e tono insieme costano circa 2,2 volte il solo rumore; sul chip il numero va letto sulla FM-1</td></tr>
    </table>
    <p class="small">Misure su computer: pendenze +0,01 / −3,00 / −5,95 dB per ottava (bianco, rosa, marrone), livello costante entro 0,08 dB tra i colori, componente continua sotto −79 dBFS, nessun clip in 10 minuti. 96 controlli automatici, tutti superati.</p>
    <p style="margin-top:22px"><button class="btnbig" type="button" id="inst-open">Install</button></p>
@@ -255,6 +255,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <li><b>Banchi</b>: all'inizio i tasti suonano le otto scene di fabbrica (bianco, rosa, marrone, pioggia, mare, vento, ventola, fuoco). <b>SEL</b> passa alle tue otto, tutte vuote finché non ne salvi.</li>
    <li><b>Salvare</b>: regola il suono, premi <b>SAVE</b> (in alto compare «SAVE: KEY» e si accendono gli otto tasti), poi il tasto dove metterlo, entro 6 secondi. Il suono va nello slot utente di quel tasto e i tasti passano al banco utente. Ruotando una manopola il nome in alto torna «FRUSCIO», perché non è più esattamente quella scena. Le tue scene si ricordano allo spegnimento, ma vengono scritte in memoria solo a riproduzione ferma.</li>
    <li><b>Blocco tasti: REC tenuto 2 secondi</b>. Blocca tutto il pannello tranne MASTER e REC; sullo schermo compare «LOCKED» e la luce di REC si accende. Altri 2 secondi di REC sbloccano. Non viene ricordato allo spegnimento.</li>
+   <li><b>ARP: carico dell'audio</b> (uno strumento di misura). Al posto dello spettro compaiono quattro righe: il tempo medio e il massimo che l'audio impiega per ogni blocco, in microsecondi e in percentuale dei 5805 microsecondi che un blocco dura, e quanti blocchi sono stati troppo lenti (sono quelli che si sentono come interruzioni). Per misurare il caso peggiore: scegli una texture qualsiasi al 50% o più e un tono diverso da zero, premi PLAY, poi ARP, e lascia suonare qualche minuto. Un altro ARP torna allo spettro e azzera i valori. Nell'emulatore i valori restano a zero.</li>
    <li>Le altre manopole, i tasti e i pulsanti non fanno ancora niente.</li>
   </ul>
   <p>Lo schermo mostra in basso lo spettro: con il bianco le barre sono pari, con il rosa scendono dolcemente verso destra, con il marrone scendono ripide.</p>
@@ -273,13 +274,13 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
  <h3>Installare Fruscio sulla FM-1</h3>
  <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, chip flash <code>0x856014 (old)</code>, 1 MiB. Su altre varianti, in particolare le FM-1 con la flash nuova, non è stato provato. Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
- <p><a class="btnbig" href="/download/fruscio-0.2.fwsc" download>Scarica fruscio-0.2.fwsc</a></p>
- <p class="small">Versione 0.2 · identità FM-1_952 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <p><a class="btnbig" href="/download/fruscio-0.3.fwsc" download>Scarica fruscio-0.3.fwsc</a></p>
+ <p class="small">Versione 0.3 · identità FM-1_953 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
  <ol>
   <li>Scarica il file qui sopra sul computer.</li>
   <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
-  <li>Scegli il file <code>fruscio-0.2.fwsc</code> e conferma l'installazione.</li>
+  <li>Scegli il file <code>fruscio-0.3.fwsc</code> e conferma l'installazione.</li>
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>

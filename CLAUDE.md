@@ -34,7 +34,7 @@ python3 tools/gen_tables.py --check   # src/ui/spectrum_tables.h is generated: r
 
 ## Rules
 
-1. **Nothing in `audio()` but `engine_render()`.** No allocation, flash, drawing, `print`, waiting, division, float.
+1. **Nothing in `audio()` but `engine_render()`** (and the two `micros()` reads that time it for the ARP screen). No allocation, flash, drawing, `print`, waiting, division, float.
 2. **DSP is integer C99 with no platform headers**: `src/dsp/` and `src/ui/spectrum.c` include only `<stdint.h>` and
    each other, so `tests/run.sh` runs the very same files the FM-1 runs. `tests/run.sh` also compiles them with
    `-mgeneral-regs-only`, which fails on any float. Keep it that way: do not include `fm1.h` from there.
@@ -89,6 +89,7 @@ firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_
 src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
+ARP screen        (main.c) audio() time per block against the 5805 us a block lasts: average, maximum, blocks too slow
 src/ui/keylock.[ch]    key lock: REC held 2 s (tests/keylock_test.c)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
 src/dsp/texture.[ch]   rain, sea, wind, fan, fire: Q8, matched to NOISE_RMS by texture_gain (measured)
@@ -104,15 +105,17 @@ docs/                  design.html (Italian), foma.md
 
 ## Unknowns (do not state these as facts)
 
-- **CPU on the FM-1 is not measured.** `engine_render` does ~26 64-bit multiplies per frame (the pink filter is most of
-  it). foma says 64-bit multiplication is fine; nobody has timed it on the chip. If `audio()` ever runs long the
+- **CPU on the FM-1: the measuring tool is built (0.3), the reading is the human's.** The ARP screen shows the time
+  `audio()` takes per block against the 5805 us a block lasts. On the host, a texture plus the tone cost ~2.2x plain
+  noise (colour does not matter: all three generators always run); on the chip nobody has read it yet. `engine_render`
+  did ~26 64-bit multiplies per frame before textures and tone (the pink filter is most of it). If `audio()` ever runs long the
   symptom is dropouts. Options: drop the two Q8 64-bit pink multiplies to 32-bit by splitting the states, or reduce the
   colour mix to the two active colours.
 - Screen cost of the spectrum (a 64-row dirty band at ~12 frames a second) is estimated from foma's "0.3 ms a row", not
   measured.
 - foma's emulator plays the sound; it does not prove the chip's timing.
 - Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
-  the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: CPU load of `audio()`, battery, a whole night, the screen cost.
+  the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: CPU load of `audio()` (the ARP screen now measures it: read it on the FM-1), battery, a whole night, the screen cost.
 
 ## Not built yet (the roadmap on `docs/design.html`)
 

@@ -12,6 +12,7 @@
  *   KEYS     the first eight white keys (F3 .. F4) play scenes: the factory's, or the user's after SEL
  *   SEL      switches between the factory's and the user's scenes
  *   SAVE     then a scene key: store the present sound in that user slot
+ *   ARP      the audio load, measured on the chip: how long audio() takes against the 5805 us a block lasts
  *   REC      held 2 s: lock the panel (MASTER still works); held again: unlock
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
@@ -61,9 +62,24 @@ static engine_params_t pbuf[2];
 static volatile uint8_t pidx;
 static volatile uint8_t active; /* audio() renders only while this is 1: a stopped machine costs nothing */
 
+/* How long audio() takes, measured with the chip's own microsecond timer (a register read). audio() writes,
+ * loop() reads for the ARP screen; a torn read only blurs a figure on a diagnostic screen. */
+#define BLOCK_US 5805u /* 256 frames at 44100 Hz */
+static volatile uint32_t prof_sum, prof_blocks, prof_max, prof_over;
+
 void audio(int32_t *out, uint32_t frames) {
   if (active) {
+    uint32_t t0 = micros();
     engine_render(&eng, &pbuf[pidx], out, frames);
+    uint32_t d = micros() - t0;
+    prof_sum += d;
+    prof_blocks++;
+    if (d > prof_max) {
+      prof_max = d;
+    }
+    if (d > BLOCK_US) {
+      prof_over++; /* the block took longer than it lasts: the sound breaks up */
+    }
   }
 }
 
@@ -217,6 +233,24 @@ static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi :
 #define FADE_ONE (32768 << 10)
 #define FADE_STEP (FADE_ONE / FADE_MS) /* per millisecond */
 
+/* The ARP screen, in the place of the spectrum: four lines of the audio load. */
+static void stats_line(int row, const char *label, uint32_t a, const char *mid, uint32_t b, const char *tail) {
+  char t[28], n[12];
+  int i = 0;
+  for (const char *c = label; *c; c++) t[i++] = *c;
+  format_int(n, (int32_t)a);
+  for (int k = 0; n[k]; k++) t[i++] = n[k];
+  for (const char *c = mid; *c; c++) t[i++] = *c;
+  if (tail) {
+    format_int(n, (int32_t)b);
+    for (int k = 0; n[k]; k++) t[i++] = n[k];
+    for (const char *c = tail; *c; c++) t[i++] = *c;
+  }
+  t[i] = 0;
+  rect(0, BARS_BASE - SPEC_H + row * 16, SCREEN_W, 16, BLACK);
+  text(8, BARS_BASE - SPEC_H + row * 16, t, row == 3 && b > 0 ? WHITE : ACCENT, FONT_SMALL);
+}
+
 /* The title row: the scene that sounds, or what SAVE is waiting for, or the name. */
 static void draw_title(void) {
   char t[20];
@@ -292,7 +326,8 @@ void loop(void) {
   static uint8_t play, dirty;
   static int drawn_sleep = -1;
   static int drawn_fade = -1, drawn_master = -1, screen_lit = 1, master_seen = -1, drawn_title = -1;
-  static uint32_t armed_at;
+  static uint32_t armed_at, stats_at, last_sum, last_blocks, max_all;
+  static uint8_t stats_on;
   uint32_t now = millis(), dt = now - last_ms, raw_dt = dt;
   last_ms = now;
   if (dt > 100) {
@@ -335,6 +370,18 @@ void loop(void) {
     play = !play;
     if (play) {
       sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
+    }
+  }
+  if (btn_p(BTN_ARP)) {
+    stats_on = !stats_on;
+    max_all = 0, prof_max = 0, prof_over = 0;
+    last_sum = prof_sum, last_blocks = prof_blocks;
+    stats_at = 0;
+    if (screen_lit) {
+      rect(0, BARS_BASE - SPEC_H, SCREEN_W, SPEC_H, BLACK); /* the spectrum's place */
+      for (int b = 0; b < SPEC_BARS; b++) {
+        shown[b] = 0;
+      }
     }
   }
   const scene_t before = capture();
@@ -467,7 +514,26 @@ void loop(void) {
     drawn_fade = fade_pct, drawn_master = master, drawn_sleep = sleep_shown;
     draw_status(play, fade_pct, &timer);
   }
-  if (screen_lit && now - bars_at >= 80) {
+  if (stats_on && screen_lit && now - stats_at >= 500) {
+    stats_at = now;
+    uint32_t sum = prof_sum, blocks = prof_blocks, m = prof_max, over = prof_over;
+    prof_max = 0;
+    if (m > max_all) {
+      max_all = m;
+    }
+    uint32_t db = blocks - last_blocks, avg = db ? (sum - last_sum) / db : 0;
+    last_sum = sum, last_blocks = blocks;
+    if (db == 0) {
+      stats_line(0, "NO AUDIO: PRESS PLAY", 0, "", 0, 0);
+      stats_line(1, "MAX ", max_all, " US", 0, 0);
+    } else {
+      stats_line(0, "AVG ", avg, " US ", avg * 100 / BLOCK_US, "%");
+      stats_line(1, "MAX ", max_all, " US ", max_all * 100 / BLOCK_US, "%");
+    }
+    stats_line(2, "A BLOCK LASTS ", BLOCK_US, " US", 0, 0);
+    stats_line(3, "TOO SLOW: ", over, " OF ", blocks, " BLOCKS");
+  }
+  if (!stats_on && screen_lit && now - bars_at >= 80) {
     bars_at = now;
     update_bars(active);
   }
