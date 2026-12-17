@@ -65,6 +65,7 @@ All of these are in the tests; a change is done when `tests/run.sh` and `./fm1 b
 | Headroom at full level | no sample on the rail in 10 min of brown mono; < 0.001 % of samples in the soft-clip knee |
 | Soft clip | monotonic, continuous, linear below 24575, never beyond +-32767 |
 | Textures (120 s each) | RMS of every texture and of every mix 0..100 % within 1 dB of `NOISE_RMS`; DC below -60 dBFS; left/right correlation < 0.2 (fan < 0.4: its hum is common); above the soft-clip knee < 0.25 % (a looser limit than the noise: drops and crackles are peaks); rain kurtosis > 4, fire > 3.5, sea swell > 6 dB, wind gusts > 1.5 dB, fan steady (< 1.5 dB, kurtosis < 3) |
+| Night mode | HOME held 1 s toggles once per hold; a touch lights the screen exactly 5 s; correct across the 49-day `millis()` wrap |
 | Sleep timer | each step runs exactly its minutes and fires once; the last minute's gain never rises and has no jump |
 | Screen analyser | a full-scale sine lights the right bar at 62 +-4; noise shows 0 / -3 / -6 dB/octave +-0.8 / 0.8 / 1.2 |
 | Build | `./fm1 build` passes, and its size / RAM report is read, not skimmed |
@@ -82,7 +83,8 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 
 ```
 firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_midi / midi_clock are off (not used)
-src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, PRESETS texture, ALGORITHM texture amount, settings
+src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, PRESETS texture, ALGORITHM texture amount, settings
+src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
 src/dsp/texture.[ch]   rain, sea, wind, fan, fire: Q8, matched to NOISE_RMS by texture_gain (measured)
 src/dsp/sleeptimer.[ch] sleep timer: steps, countdown, last-minute fade gain (tests/sleeptimer_test.c)
 src/dsp/noise.[ch]     xorshift32 white; Kellet pink (Q8); leaky-integrator brown; colour mix with level matching
@@ -108,6 +110,5 @@ docs/                  design.html (Italian), foma.md
 
 ## Not built yet (the roadmap on `docs/design.html`)
 
-Tone control, scenes (factory and user banks with SAVE),
-night mode. Each needs the same treatment as the noise: integer DSP in `src/dsp/`, a host test with a stated limit,
+Tone control, scenes (factory and user banks with SAVE), key lock (REC held). Each needs the same treatment as the noise: integer DSP in `src/dsp/`, a host test with a stated limit,
 a glide on every parameter.

@@ -8,6 +8,7 @@
  *   KNOB3    level: 0 .. 100 (a trim; MASTER is the volume)
  *   PRESETS  texture: none, rain, sea, wind, fan, fire (mixed in with the noise)
  *   ALGORITHM how much texture: 0 .. 100 (a click is 5)
+ *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
  *   MASTER   the FM-1's volume (the platform applies it; the screen shows it)
  *
@@ -16,6 +17,7 @@
 #include "dsp/engine.h"
 #include "dsp/sleeptimer.h"
 #include "fm1.h"
+#include "ui/night.h"
 #include "ui/spectrum.h"
 
 #define MUL15(a, b) ((int32_t)(((int64_t)(a) * (int64_t)(b) + 16384) >> 15))
@@ -38,6 +40,7 @@ static saved_t saved = SAVED_DEFAULT;
  * audio() reads the index once per block. A parameter that changes mid-block is just a block late, and
  * the engine glides to every new value, so nothing clicks. */
 static sleeptimer_t timer; /* loop() only */
+static night_t night;     /* loop() only */
 static engine_t eng;
 static engine_params_t pbuf[2];
 static volatile uint8_t pidx;
@@ -188,6 +191,19 @@ static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi :
 #define FADE_ONE (32768 << 10)
 #define FADE_STEP (FADE_ONE / FADE_MS) /* per millisecond */
 
+/* The whole screen but the status rows, from the saved values: at power-on and when night mode lets go. */
+static void draw_all(void) {
+  clear(BLACK);
+  for (int b = 0; b < SPEC_BARS; b++) {
+    shown[b] = 0; /* the bars are gone with the clear */
+  }
+  draw_centered(0, SCREEN_W, 4, "FRUSCIO", ACCENT, FONT_BIG);
+  draw_centered(0, SCREEN_W, NAME_Y, colour_name(saved.colour), WHITE, FONT_BIG);
+  draw_value(0, "COLOUR", saved.colour);
+  draw_value(1, "WIDTH", saved.width);
+  draw_value(2, "LEVEL", saved.level);
+}
+
 void setup(void) {
   if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS || saved.texture >= TEX_COUNT || saved.tex_amt > 100) {
     saved = (saved_t)SAVED_DEFAULT;
@@ -197,12 +213,8 @@ void setup(void) {
   publish(0);
   pbuf[pidx ^ 1] = pbuf[pidx]; /* both buffers start the same */
 
-  clear(BLACK);
-  draw_centered(0, SCREEN_W, 4, "FRUSCIO", ACCENT, FONT_BIG);
-  draw_centered(0, SCREEN_W, NAME_Y, colour_name(saved.colour), WHITE, FONT_BIG);
-  draw_value(0, "COLOUR", saved.colour);
-  draw_value(1, "WIDTH", saved.width);
-  draw_value(2, "LEVEL", saved.level);
+  night_init(&night);
+  draw_all();
   draw_status(0, 0, &timer);
   print("fruscio: up");
 }
@@ -212,12 +224,37 @@ void loop(void) {
   static int32_t fade;
   static uint8_t play, dirty;
   static int drawn_sleep = -1;
-  static int drawn_fade = -1, drawn_master = -1;
+  static int drawn_fade = -1, drawn_master = -1, screen_lit = 1, master_seen = -1;
   uint32_t now = millis(), dt = now - last_ms, raw_dt = dt;
   last_ms = now;
   if (dt > 100) {
     dt = 100; /* a long pass (a save, a slow redraw) must not jump the fade */
   }
+
+  /* night mode: HOME held toggles it; any touch of the panel lights the screen for a few seconds */
+  int touched = (int)(master_knob() >> 3) != master_seen;
+  master_seen = (int)(master_knob() >> 3);
+  for (int b = 0; b < BTN_COUNT; b++) {
+    touched |= button_pressed(b);
+  }
+  for (int e = 0; e < ENC_COUNT; e++) {
+    touched |= encoder(e) != 0;
+  }
+  if (touched) {
+    night_touch(&night, now);
+  }
+  night_home(&night, button_held(BTN_HOME), now);
+  int lit = night_lit(&night, now);
+  if (lit && !screen_lit) {
+    draw_all();
+    drawn_fade = drawn_master = drawn_sleep = -1; /* the status rows are drawn again below */
+  } else if (!lit && screen_lit) {
+    clear(BLACK);
+    for (int b = 0; b < SPEC_BARS; b++) {
+      shown[b] = 0;
+    }
+  }
+  screen_lit = lit;
 
   /* panel */
   if (button_pressed(BTN_PLAY)) {
@@ -231,18 +268,24 @@ void loop(void) {
   int l = clamp_int(saved.level + 2 * accel(ENC_KNOB3, encoder(ENC_KNOB3)), 0, 100);
   if (c != saved.colour) {
     saved.colour = (uint8_t)c;
-    draw_centered(0, SCREEN_W, NAME_Y, colour_name(c), WHITE, FONT_BIG);
-    draw_value(0, "COLOUR", c);
+    if (screen_lit) {
+      draw_centered(0, SCREEN_W, NAME_Y, colour_name(c), WHITE, FONT_BIG);
+      draw_value(0, "COLOUR", c);
+    }
     dirty = 1, changed_at = now;
   }
   if (w != saved.width) {
     saved.width = (uint8_t)w;
-    draw_value(1, "WIDTH", w);
+    if (screen_lit) {
+      draw_value(1, "WIDTH", w);
+    }
     dirty = 1, changed_at = now;
   }
   if (l != saved.level) {
     saved.level = (uint8_t)l;
-    draw_value(2, "LEVEL", l);
+    if (screen_lit) {
+      draw_value(2, "LEVEL", l);
+    }
     dirty = 1, changed_at = now;
   }
   int tx = clamp_int(saved.texture + (int)encoder(ENC_PRESETS), 0, TEX_COUNT - 1);
@@ -261,7 +304,7 @@ void loop(void) {
   if (play && sleeptimer_tick(&timer, raw_dt)) {
     play = 0; /* the time is up: the last minute has already brought the sound to nothing */
   }
-  led_button(BTN_PLAY, play);
+  led_button(BTN_PLAY, play && !night.on); /* night mode: no light */
 
   /* fade, and the sound's parameters */
   if (play && fade < FADE_ONE) {
@@ -283,11 +326,11 @@ void loop(void) {
   /* screen: status when it changes, the spectrum at ~12 frames a second while there is sound to show */
   int fade_pct = (int)(fade >> 10) * 100 / 32768, master = (int)(master_knob() >> 3);
   int sleep_shown = timer.idx == 0 ? -1 : play ? (int)sleeptimer_left_s(&timer) : -2 - timer.idx;
-  if (fade_pct != drawn_fade || master != drawn_master || sleep_shown != drawn_sleep) {
+  if (screen_lit && (fade_pct != drawn_fade || master != drawn_master || sleep_shown != drawn_sleep)) {
     drawn_fade = fade_pct, drawn_master = master, drawn_sleep = sleep_shown;
     draw_status(play, fade_pct, &timer);
   }
-  if (now - bars_at >= 80) {
+  if (screen_lit && now - bars_at >= 80) {
     bars_at = now;
     update_bars(active);
   }

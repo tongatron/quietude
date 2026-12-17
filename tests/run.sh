@@ -52,4 +52,7 @@ $CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/engin
 # 5. The sleep timer.
 $CC $CFLAGS tests/sleeptimer_test.c src/dsp/sleeptimer.c -o "$OUT/sleeptimer_test"
 "$OUT/sleeptimer_test"
+# 6. Night mode.
+$CC $CFLAGS tests/night_test.c src/ui/night.c -o "$OUT/night_test"
+"$OUT/night_test"
 echo "all tests passed"
