@@ -105,19 +105,15 @@ docs/                  design.html (Italian), foma.md
 
 ## Unknowns (do not state these as facts)
 
-- **CPU on the FM-1: read once, on 0.3.** ARP screen: FIRE 85 %, tone -10, colour 72, width 88: audio() average 1457 us,
-  maximum 1462 us of the 5805 us a block lasts (25 %), 0 of 21639 blocks too slow, on a FM-1 with m-bootloader
-  2.4-395e6cc and flash 0x856014 (old). Not read: plain noise, the bright tone, the other textures, hours. On the host,
-  a texture plus the tone cost ~2.2x plain noise (colour does not matter: all three generators always run), and the
-  textures are within 10 % of each other, so ~25 % is probably near the worst case: an estimate. `engine_render`
-  did ~26 64-bit multiplies per frame before textures and tone (the pink filter is most of it). If `audio()` ever runs long the
-  symptom is dropouts. Options: drop the two Q8 64-bit pink multiplies to 32-bit by splitting the states, or reduce the
-  colour mix to the two active colours.
+- **CPU on the FM-1: read on 0.3, three settings.** ARP screen, a texture at 85 % each time: FIRE, tone -10, colour 72:
+  avg 1457 us, max 1462; WIND, tone +50, colour 104: avg 1403, max 1461; FIRE, tone -10, colour 0: avg 1455, max 1461.
+  0 slow blocks in 21639 + 13738 + 3734, of the 5805 us a block lasts (24-25 %). On a FM-1 with m-bootloader 2.4-395e6cc,
+  flash 0x856014 (old). Not read: plain noise (no texture; ~half on the host), hours, battery.
 - Screen cost of the spectrum (a 64-row dirty band at ~12 frames a second) is estimated from foma's "0.3 ms a row", not
   measured.
 - foma's emulator plays the sound; it does not prove the chip's timing.
 - Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
-  the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: CPU load of `audio()` (the ARP screen now measures it: read it on the FM-1), battery, a whole night, the screen cost.
+  the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: battery, a whole night, the screen cost. The audio load is read: 24-25 % of a block.
 
 ## Not built yet (the roadmap on `docs/design.html`)
 

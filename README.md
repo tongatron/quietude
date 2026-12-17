@@ -39,14 +39,15 @@ The tests also run under the undefined-behaviour sanitizer (`tests/run.sh --sani
 ## Measured on the chip
 
 The ARP screen of 0.3 reads how long `audio()` takes per block. On one FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash
-`0x856014 (old)`), with FIRE 85 %, tone -10 and colour 72: **average 1457 us, maximum 1462 us of the 5805 us a block
-lasts (25 %); 0 of 21639 blocks too slow** (about two minutes of sound). On the host, a texture plus the tone is the
-heaviest class (about 2.2x plain noise), and the other textures cost within 10 % of fire, so the worst case should be
-close to this figure; that is an estimate, not a reading.
+`0x856014 (old)`), three settings, all with a texture at 85 %: FIRE, tone -10, colour 72: average 1457 us, maximum
+1462 us, 0 of 21639 blocks too slow; WIND, tone +50 (the brightest), colour 104: average 1403, maximum 1461, 0 of 13738;
+FIRE, tone -10, colour 0 (white): average 1455, maximum 1461, 0 of 3734. That is **24-25 % of the 5805 us a block
+lasts**, about four times of margin. The two extremes of the tone and a white and a mixed colour are covered; plain noise
+with no texture was not read (on the host it costs about half as much).
 
 ## What was not measured
 
-- Not every setting's load on the chip, nor hours of running. (`audio()` itself was read on an FM-1: see below.)
+- Hours of running, and the battery. (The audio load was read on an FM-1: see above.)
 - How long drawing the spectrum takes on the real screen (estimated from foma's 0.3 ms a row).
 - Anything about how it sounds, in the emulator or on the built-in speaker or headphones.
 
