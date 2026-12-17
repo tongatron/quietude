@@ -1,5 +1,7 @@
 # Fruscio
 
+Home page, emulator and download: https://fm1-whitenoise.tongatron.org/
+
 A noise machine for the [M-VAVE FM-1](https://m-vave.com): white, pink and brown noise, made live (there is no loop
 to hear repeat), with a spectrum on the 240 x 240 screen. Firmware, built on [foma](https://github.com/konsumer/foma).
 
@@ -58,7 +60,7 @@ Only Docker is needed for the firmware; the DSP tests need only a C compiler.
 ```sh
 tests/run.sh          # the noise and the analyser, on this computer
 ./fm1 dev             # http://localhost:8000: the emulator, rebuilds when you save
-./fm1 build           # build/fruscio-0.4.fwsc and the site in build/web
+./fm1 build           # build/fruscio-0.5.fwsc and the site in build/web
 ```
 
 `CLAUDE.md` is the working agreement for Claude Code (and a short map for people): the chip's rules, what "done"

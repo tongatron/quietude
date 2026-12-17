@@ -18,47 +18,51 @@ uint32_t viz_rand(uint32_t *s) {
   return *s = x;
 }
 
-void viz_fire_step(uint8_t *heat, uint32_t *rng, int fuel) {
-  for (int y = 0; y < VIZ_FH - 1; y++) {
+void viz_fire_step(uint8_t *heat, uint32_t *rng, int fuel, int fh) {
+  uint32_t cool = 512u / (uint32_t)(fh > 0 ? fh : 1); /* 32 for 16 rows: the flames die out higher up */
+  for (int y = 0; y < fh - 1; y++) {
     for (int x = 0; x < VIZ_FW; x++) {
-      int l = x > 0 ? x - 1 : x, r = x < VIZ_FW - 1 ? x + 1 : x, y2 = y + 2 < VIZ_FH ? y + 2 : VIZ_FH - 1;
+      int l = x > 0 ? x - 1 : x, r = x < VIZ_FW - 1 ? x + 1 : x, y2 = y + 2 < fh ? y + 2 : fh - 1;
       int sum = heat[(y + 1) * VIZ_FW + l] + heat[(y + 1) * VIZ_FW + x] + heat[(y + 1) * VIZ_FW + r] + heat[y2 * VIZ_FW + x];
-      int v = (sum >> 2) - (int)(viz_rand(rng) % 32u); /* cooling: flames die out higher up */
+      int v = (sum >> 2) - (int)(viz_rand(rng) % cool);
       heat[y * VIZ_FW + x] = (uint8_t)(v > 0 ? v : 0);
     }
   }
   for (int x = 0; x < VIZ_FW; x++) {
     int v = 128 + (int)((viz_rand(rng) >> 8) & 127u);
-    heat[(VIZ_FH - 1) * VIZ_FW + x] = (uint8_t)(v * fuel / 100);
+    heat[(fh - 1) * VIZ_FW + x] = (uint8_t)(v * fuel / 100);
   }
 }
 
-void viz_drop_init(viz_drop_t *d, uint32_t *rng, int horizontal) {
+void viz_drop_init(viz_drop_t *d, uint32_t *rng, int horizontal, int h) {
   d->len = (uint8_t)(horizontal ? 10 + viz_rand(rng) % 21u : 4 + viz_rand(rng) % 3u);
   d->speed = (uint8_t)(horizontal ? 4 + viz_rand(rng) % 7u : 4 + viz_rand(rng) % 5u);
+  if (!horizontal && h > VIZ_H) {
+    d->len = (uint8_t)(d->len * 2), d->speed = (uint8_t)(d->speed * 2); /* closer: longer, faster */
+  }
   d->x = (int16_t)(viz_rand(rng) % (VIZ_W - 1));
-  d->y = (int16_t)(viz_rand(rng) % VIZ_H);
+  d->y = (int16_t)(viz_rand(rng) % (uint32_t)h);
 }
 
-void viz_drop_step(viz_drop_t *d, uint32_t *rng, int horizontal, int boost) {
+void viz_drop_step(viz_drop_t *d, uint32_t *rng, int horizontal, int boost, int h) {
   int s = d->speed + boost;
   if (horizontal) {
     d->x = (int16_t)(d->x + s);
     if (d->x >= VIZ_W) {
-      viz_drop_init(d, rng, 1);
+      viz_drop_init(d, rng, 1, h);
       d->x = (int16_t)(-d->len);
     }
   } else {
     d->y = (int16_t)(d->y + s);
-    if (d->y >= VIZ_H) {
-      viz_drop_init(d, rng, 0);
+    if (d->y >= h) {
+      viz_drop_init(d, rng, 0, h);
       d->y = (int16_t)(-d->len);
     }
   }
 }
 
-int viz_wave_y(int col, uint32_t t, int amp) {
+int viz_wave_y(int col, uint32_t t, int amp, int h) {
   int a = viz_sin((uint32_t)col * 6u + t * 4u) * amp + viz_sin((uint32_t)col * 3u + 256u - t * 3u) * (amp / 2);
-  int y = VIZ_H / 2 - 2 + a / 128;
-  return y < 2 ? 2 : y > VIZ_H - 4 ? VIZ_H - 4 : y;
+  int y = h / 2 - 2 + a / 128;
+  return y < 2 ? 2 : y > h - 4 ? h - 4 : y;
 }

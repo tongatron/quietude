@@ -12,59 +12,63 @@ int main(void) {
     CHECK(viz_sin(p) == -viz_sin(p + 128), "sin is not odd at %d", p);
   }
 
-  for (int amp = 0; amp <= 40; amp += 4) {
-    int lo = 99, hi = -99;
-    for (uint32_t t = 0; t < 600; t++) {
-      for (int c = 0; c < VIZ_COLS; c++) {
-        int y = viz_wave_y(c, t, amp);
-        lo = y < lo ? y : lo, hi = y > hi ? y : hi;
-      }
-    }
-    CHECK(lo >= 2 && hi <= VIZ_H - 4, "sea amp %d leaves the band: %d..%d", amp, lo, hi);
-    if (amp == 0) {
-      CHECK(lo == hi, "a flat sea is not flat: %d..%d", lo, hi);
-    }
-    if (amp == 40) {
-      CHECK(hi - lo > 30, "a big swell only moves %d rows", hi - lo);
-    }
-  }
-
+  static const int heights[2] = {VIZ_H, VIZ_HMAX};
   uint32_t rng = 12345;
-  for (int horizontal = 0; horizontal < 2; horizontal++) {
-    viz_drop_t d[VIZ_DROPS];
-    for (int i = 0; i < VIZ_DROPS; i++) viz_drop_init(&d[i], &rng, horizontal);
-    int bad = 0, respawn = 0;
-    for (int step = 0; step < 5000; step++) {
-      for (int i = 0; i < VIZ_DROPS; i++) {
-        int before = horizontal ? d[i].x : d[i].y;
-        viz_drop_step(&d[i], &rng, horizontal, step % 9);
-        int after = horizontal ? d[i].x : d[i].y;
-        respawn += after < before;
-        bad += d[i].x < -40 || d[i].x >= VIZ_W + 20 || d[i].y < -8 || d[i].y >= VIZ_H + 20 || d[i].len < 4;
+  for (int hi_ = 0; hi_ < 2; hi_++) {
+    int h = heights[hi_], fh = h / 4;
+    for (int amp = 0; amp <= h * 5 / 8; amp += 4) {
+      int lo = 9999, hi = -9999;
+      for (uint32_t t = 0; t < 600; t++) {
+        for (int c = 0; c < VIZ_COLS; c++) {
+          int y = viz_wave_y(c, t, amp, h);
+          lo = y < lo ? y : lo, hi = y > hi ? y : hi;
+        }
+      }
+      CHECK(lo >= 2 && hi <= h - 4, "h %d: sea amp %d leaves the band: %d..%d", h, amp, lo, hi);
+      if (amp == 0) {
+        CHECK(lo == hi, "h %d: a flat sea is not flat: %d..%d", h, lo, hi);
+      }
+      if (amp >= h * 5 / 8 - 3) {
+        CHECK(hi - lo > h / 2, "h %d: a big swell only moves %d rows", h, hi - lo);
       }
     }
-    CHECK(bad == 0, "%s: %d drops out of bounds", horizontal ? "wind" : "rain", bad);
-    CHECK(respawn > 1000, "%s: drops do not come back (%d)", horizontal ? "wind" : "rain", respawn);
-  }
 
-  uint8_t heat[VIZ_FW * VIZ_FH] = {0};
-  for (int i = 0; i < 200; i++) viz_fire_step(heat, &rng, 100);
-  long bottom = 0, mid = 0, top = 0;
-  for (int x = 0; x < VIZ_FW; x++) {
-    bottom += heat[(VIZ_FH - 1) * VIZ_FW + x], mid += heat[(VIZ_FH / 2) * VIZ_FW + x], top += heat[x];
+    for (int horizontal = 0; horizontal < 2; horizontal++) {
+      viz_drop_t d[VIZ_DROPS_MAX];
+      for (int i = 0; i < VIZ_DROPS_MAX; i++) viz_drop_init(&d[i], &rng, horizontal, h);
+      int bad = 0, respawn = 0;
+      for (int step = 0; step < 5000; step++) {
+        for (int i = 0; i < VIZ_DROPS_MAX; i++) {
+          int before = horizontal ? d[i].x : d[i].y;
+          viz_drop_step(&d[i], &rng, horizontal, step % 9, h);
+          int after = horizontal ? d[i].x : d[i].y;
+          respawn += after < before;
+          bad += d[i].x < -40 || d[i].x + 2 > VIZ_W + 20 || d[i].y < -16 || d[i].y >= h + 40 || d[i].len < 4;
+        }
+      }
+      CHECK(bad == 0, "h %d %s: %d drops out of bounds", h, horizontal ? "wind" : "rain", bad);
+      CHECK(respawn > 1000, "h %d %s: drops do not come back (%d)", h, horizontal ? "wind" : "rain", respawn);
+    }
+
+    static uint8_t heat[VIZ_FW * VIZ_FHMAX], half[VIZ_FW * VIZ_FHMAX];
+    for (int i = 0; i < VIZ_FW * VIZ_FHMAX; i++) heat[i] = half[i] = 0;
+    for (int i = 0; i < 400; i++) viz_fire_step(heat, &rng, 100, fh);
+    long bottom = 0, mid = 0, top = 0;
+    for (int x = 0; x < VIZ_FW; x++) {
+      bottom += heat[(fh - 1) * VIZ_FW + x], mid += heat[(fh / 2) * VIZ_FW + x], top += heat[x];
+    }
+    printf("  fire, %d rows, full fuel, mean heat: bottom %ld mid %ld top %ld\n", fh, bottom / VIZ_FW, mid / VIZ_FW, top / VIZ_FW);
+    CHECK(bottom > mid && mid > top, "h %d: the fire is not hottest at the bottom", h);
+    CHECK(mid / VIZ_FW > 25, "h %d: the flames do not reach the middle (%ld)", h, mid / VIZ_FW);
+    CHECK(top / VIZ_FW < 25, "h %d: the flames fill the whole band (%ld)", h, top / VIZ_FW);
+    for (int i = 0; i < 400; i++) viz_fire_step(heat, &rng, 0, fh);
+    int left = 0;
+    for (int i = 0; i < VIZ_FW * fh; i++) left |= heat[i];
+    CHECK(left == 0, "h %d: the fire does not die with no fuel", h);
+    for (int i = 0; i < 400; i++) viz_fire_step(half, &rng, 30, fh);
+    long hm = 0;
+    for (int x = 0; x < VIZ_FW; x++) hm += half[(fh / 2) * VIZ_FW + x];
+    CHECK(hm < mid, "h %d: less fuel does not mean a lower fire", h);
   }
-  printf("  fire at full fuel, mean heat: bottom %ld mid %ld top %ld\n", bottom / VIZ_FW, mid / VIZ_FW, top / VIZ_FW);
-  CHECK(bottom > mid && mid > top, "the fire is not hottest at the bottom");
-  CHECK(mid / VIZ_FW > 25, "the flames do not reach the middle (%ld)", mid / VIZ_FW);
-  CHECK(top / VIZ_FW < 25, "the flames fill the whole band (%ld)", top / VIZ_FW);
-  for (int i = 0; i < 200; i++) viz_fire_step(heat, &rng, 0);
-  int left = 0;
-  for (int i = 0; i < VIZ_FW * VIZ_FH; i++) left |= heat[i];
-  CHECK(left == 0, "the fire does not die with no fuel");
-  uint8_t half[VIZ_FW * VIZ_FH] = {0};
-  for (int i = 0; i < 200; i++) viz_fire_step(half, &rng, 30);
-  long hm = 0;
-  for (int x = 0; x < VIZ_FW; x++) hm += half[(VIZ_FH / 2) * VIZ_FW + x];
-  CHECK(hm < mid, "less fuel does not mean a lower fire");
   return checks_report("viz_test");
 }

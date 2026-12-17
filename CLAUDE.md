@@ -2,7 +2,8 @@
 
 White, pink and brown noise made live (no loop to hear repeat), with a spectrum on the screen. Built on
 [foma](https://github.com/konsumer/foma) (GPL-3.0-only): `platform/` is foma's, vendored, and is not ours to change.
-`docs/foma.md` is foma's own README; `docs/design.html` is the design page (Italian, on purpose: leave it Italian).
+`docs/foma.md` is foma's own README; `docs/index.html` is the project's home page (English, served at `/`);
+`docs/design.html` is the design notes (Italian, on purpose: leave it Italian; served at `/design/`).
 
 **Language:** everything in this repo is English (code, comments, on-device text, docs, commit messages), except
 `docs/design.html`. The people working on it talk in Italian; that stays in chat.
@@ -89,11 +90,11 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 
 ```
 firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_midi / midi_clock are off (not used)
-src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, FX bars or texture animation, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
+src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
 ARP screen        (main.c) audio() time per block against the 5805 us a block lasts: average, maximum, blocks too slow
-src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan) as integer maths (tests/viz_test.c); main.c draws them and the pink home
+src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan), any height: the band or the whole screen; integer maths (tests/viz_test.c); main.c draws them, the pink home and the control toasts
 src/ui/keylock.[ch]    key lock: REC held 2 s (tests/keylock_test.c)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
 src/dsp/texture.[ch]   rain, sea, wind, fan, fire: Q8, matched to NOISE_RMS by texture_gain (measured)

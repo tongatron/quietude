@@ -13,7 +13,9 @@
  *   SEL      switches between the factory's and the user's scenes
  *   SAVE     then a scene key: store the present sound in that user slot
  *   ARP      the audio load, measured on the chip: how long audio() takes against the 5805 us a block lasts
- *   FX       the picture under the values: bars of the spectrum, or an animation of the texture (fire, rain, sea, wind, fan)
+ *   FX       the picture: the texture's animation under the values -> the spectrum's bars -> the animation on the whole screen
+ *            (fire, rain, sea, wind, fan; the grain of the noise without a texture). Any control that turns shows its name
+ *            and value big for 1.5 s.
  *   REC      held 2 s: lock the panel (MASTER still works); held again: unlock
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
@@ -109,11 +111,14 @@ static int params_differ(int32_t amp_q15) {
 #define ACCENT RGB(255, 143, 166)
 #define DIM RGB(130, 118, 118)
 #define NAME_Y 44
-#define LABEL_Y 84
-#define VALUE_Y 100
+#define LABEL_Y 88
+#define VALUE_Y 106
+#define TOAST_Y 84 /* the toast: a small label and a big value, rows 84 .. 131 */
 #define BARS_BASE 204 /* the bars stand on this row and grow up by SPEC_H */
 #define STATUS_Y 206
 #define SLEEP_Y 224
+enum { VIEW_ANIM, VIEW_BARS, VIEW_FULL, VIEWS }; /* FX: what the screen shows */
+static uint8_t view = VIEW_ANIM;
 
 static void draw_centered(int x, int w, int y, const char *s, uint16_t color, int font) {
   rect(x, y, w, text_height(font), BLACK);
@@ -124,11 +129,11 @@ static const char *colour_name(int c) {
   return c < 8 ? "WHITE" : c < 56 ? "WHITE-PINK" : c <= 72 ? "PINK" : c < 120 ? "PINK-BROWN" : "BROWN";
 }
 
-static void draw_value(int col, const char *label, int v) { /* four columns of 60 px; v < 0 gets its sign from format_int, v > 0 and signed gets a plus */
-  char s[12];
-  format_int(s, v);
+static void draw_value(int col, const char *label, int v) { /* four small columns of 60 px under the colour */
+  char t[12];
+  format_int(t, v);
   draw_centered(col * 60, 60, LABEL_Y, label, DIM, FONT_SMALL);
-  draw_centered(col * 60, 60, VALUE_Y, s, ACCENT, FONT_BIG);
+  draw_centered(col * 60, 60, VALUE_Y, t, WHITE, FONT_SMALL);
 }
 
 static const char *const TEX_NAME[TEX_COUNT] = {"NO TEXTURE", "RAIN", "SEA", "WIND", "FAN", "FIRE"};
@@ -177,6 +182,10 @@ static void draw_status(int play, int fade_pct, const sleeptimer_t *timer) {
     master[7 + i] = n[i];
     master[8 + i] = 0;
   }
+  if (view == VIEW_FULL) {
+    draw_bottom(timer, play); /* the whole-screen view keeps only the bottom line */
+    return;
+  }
   rect(0, STATUS_Y, SCREEN_W, text_height(FONT_SMALL), BLACK);
   if (lock.on) {
     text(8, STATUS_Y, "LOCKED", WHITE, FONT_SMALL);
@@ -212,98 +221,106 @@ static void update_bars(int live) {
 }
 
 
-/* ---- the picture under the values (FX): the spectrum's bars, or an animation of the texture that plays.
- * Both live in the same band of 240 x 64 pixels and are drawn the same way: only what moved. */
-#define FRUSCIO_VERSION "0.4"
-#define VIZ_Y (BARS_BASE - VIZ_H)
-static uint8_t viz_mode = 1; /* 0 bars, 1 the animation of the texture */
+/* ---- the picture (FX), three views: the animation of the texture under the values, the spectrum's bars under the
+ * values, or the animation on the whole screen with only a line of text above and below. Drawn the same way as the
+ * bars: only what moved. */
+#define FRUSCIO_VERSION "0.5"
+#define FULL_Y 24 /* the whole-screen animation: rows 24 .. 215 */
+static int viz_y0 = BARS_BASE - VIZ_H, viz_h = VIZ_H;
 static uint8_t viz_reset = 1, viz_blank = 1;
 static int8_t viz_tex_drawn = -1;
 static uint32_t viz_t, viz_rng = 0x2545F491u;
-static uint8_t fire_heat[VIZ_FW * VIZ_FH], fire_shown[VIZ_FW * VIZ_FH];
+static uint8_t fire_heat[VIZ_FW * VIZ_FHMAX], fire_shown[VIZ_FW * VIZ_FHMAX];
 static uint16_t fire_pal[16];
-static viz_drop_t drops[VIZ_DROPS];
+static viz_drop_t drops[VIZ_DROPS_MAX];
 static int16_t sea_y[VIZ_COLS];
-static uint8_t fan_phase, grain_x[40], grain_y[40];
+static uint8_t fan_phase, grain_x[120], grain_y[120];
 
-/* a rectangle in band coordinates, clipped to the band */
+static void view_geometry(void) {
+  viz_y0 = view == VIEW_FULL ? FULL_Y : BARS_BASE - VIZ_H;
+  viz_h = view == VIEW_FULL ? VIZ_HMAX : VIZ_H;
+}
+
+/* a rectangle in animation coordinates, clipped to it */
 static void vrect(int x, int y, int w, int h, uint16_t c) {
   int x1 = x + w, y1 = y + h;
-  x = x < 0 ? 0 : x, y = y < 0 ? 0 : y, x1 = x1 > VIZ_W ? VIZ_W : x1, y1 = y1 > VIZ_H ? VIZ_H : y1;
+  x = x < 0 ? 0 : x, y = y < 0 ? 0 : y, x1 = x1 > VIZ_W ? VIZ_W : x1, y1 = y1 > viz_h ? viz_h : y1;
   if (x1 > x && y1 > y) {
-    rect(x, VIZ_Y + y, x1 - x, y1 - y, c);
+    rect(x, viz_y0 + y, x1 - x, y1 - y, c);
   }
 }
 
 static void fan_blades(int phase, uint16_t c) {
+  int r = viz_h / 2 - 3, r0 = r / 4 + 3, cy = viz_y0 + viz_h / 2;
   for (int k = 0; k < 3; k++) {
     int a = phase + k * 85;
-    for (int w = 0; w < 2; w++) {
-      int a0 = a + w * 6, a1 = a + 6 + w * 8;
-      int x0 = 120 + viz_sin(a0 + 64) * 7 / 128, y0 = VIZ_H / 2 + viz_sin(a0) * 7 / 128;
-      int x1 = 120 + viz_sin(a1 + 64) * 29 / 128, y1 = VIZ_H / 2 + viz_sin(a1) * 29 / 128;
-      line(x0, VIZ_Y + y0, x1, VIZ_Y + y1, c);
+    for (int w = 0; w < (viz_h > VIZ_H ? 6 : 2); w++) { /* a wedge of lines: wider on the whole screen */
+      int a0 = a + w * 3, a1 = a + 6 + w * 4;
+      line(120 + viz_sin(a0 + 64) * r0 / 128, cy + viz_sin(a0) * r0 / 128, 120 + viz_sin(a1 + 64) * r / 128, cy + viz_sin(a1) * r / 128, c);
     }
   }
 }
 
 static void viz_update(int live) {
-  int tex = saved.texture, amt = saved.tex_amt, n = 4 + amt * (VIZ_DROPS - 4) / 100;
+  int tex = saved.texture, amt = saved.tex_amt, big = viz_h > VIZ_H, fh = viz_h / 4;
+  int ndrops = (4 + amt * (VIZ_DROPS - 4) / 100) * (big ? 3 : 1), nmax = big ? VIZ_DROPS_MAX : VIZ_DROPS;
   if (!live) {
     if (!viz_blank) {
-      rect(0, VIZ_Y, VIZ_W, VIZ_H, BLACK); /* silence: nothing moves */
+      rect(0, viz_y0, VIZ_W, viz_h, BLACK); /* silence: nothing moves */
       viz_blank = 1;
     }
     viz_reset = 1;
     return;
   }
   if (viz_reset || viz_tex_drawn != tex) {
-    rect(0, VIZ_Y, VIZ_W, VIZ_H, BLACK);
+    rect(0, viz_y0, VIZ_W, viz_h, BLACK);
     viz_reset = 0, viz_blank = 0, viz_tex_drawn = (int8_t)tex;
-    for (int i = 0; i < VIZ_FW * VIZ_FH; i++) fire_heat[i] = fire_shown[i] = 0;
-    for (int i = 0; i < VIZ_DROPS; i++) viz_drop_init(&drops[i], &viz_rng, tex == TEX_WIND);
-    for (int i = 0; i < VIZ_COLS; i++) sea_y[i] = VIZ_H;
-    for (int i = 0; i < 40; i++) grain_x[i] = grain_y[i] = 0;
+    for (int i = 0; i < VIZ_FW * VIZ_FHMAX; i++) fire_heat[i] = fire_shown[i] = 0;
+    for (int i = 0; i < VIZ_DROPS_MAX; i++) viz_drop_init(&drops[i], &viz_rng, tex == TEX_WIND, viz_h);
+    for (int i = 0; i < VIZ_COLS; i++) sea_y[i] = (int16_t)viz_h;
+    for (int i = 0; i < 120; i++) grain_x[i] = grain_y[i] = 0;
     for (int c = 0; c < 16; c++) {
       fire_pal[c] = RGB(c >= 7 ? 255 : c * 36, c < 5 ? 0 : c >= 13 ? 255 : (c - 4) * 28, c < 12 ? 0 : (c - 11) * 60);
     }
     if (tex == TEX_FAN) {
-      rect(116, VIZ_Y + VIZ_H / 2 - 4, 8, 8, ACCENT); /* the hub */
+      int hub = big ? 16 : 8;
+      rect(120 - hub / 2, viz_y0 + viz_h / 2 - hub / 2, hub, hub, ACCENT);
     }
   }
   viz_t++;
   if (tex == TEX_FIRE) {
-    viz_fire_step(fire_heat, &viz_rng, amt);
-    for (int y = 0; y < VIZ_FH; y++) {
+    viz_fire_step(fire_heat, &viz_rng, amt, fh);
+    for (int y = 0; y < fh; y++) {
       for (int x = 0; x < VIZ_FW; x++) {
         int i = y * VIZ_FW + x, c = fire_heat[i] >> 4;
         if (c != fire_shown[i]) {
           fire_shown[i] = (uint8_t)c;
-          rect(x * 4, VIZ_Y + y * 4, 4, 4, fire_pal[c]);
+          rect(x * 4, viz_y0 + y * 4, 4, 4, fire_pal[c]);
         }
       }
     }
   } else if (tex == TEX_RAIN) {
-    for (int i = 0; i < VIZ_DROPS; i++) {
-      vrect(drops[i].x, drops[i].y, 2, drops[i].len, BLACK);
-      if (i < n) {
-        viz_drop_step(&drops[i], &viz_rng, 0, amt / 25);
-        vrect(drops[i].x, drops[i].y, 2, drops[i].len, RGB(130, 180, 255));
+    int w = big ? 3 : 2;
+    for (int i = 0; i < nmax; i++) {
+      vrect(drops[i].x, drops[i].y, w, drops[i].len, BLACK);
+      if (i < ndrops) {
+        viz_drop_step(&drops[i], &viz_rng, 0, amt / 25, viz_h);
+        vrect(drops[i].x, drops[i].y, w, drops[i].len, RGB(130, 180, 255));
       }
     }
   } else if (tex == TEX_WIND) {
     int boost = amt / 16 + ((viz_sin(viz_t * 3) + 127) >> 6); /* it gusts */
-    for (int i = 0; i < VIZ_DROPS; i++) {
-      vrect(drops[i].x, drops[i].y, drops[i].len, 1, BLACK);
-      if (i < n) {
-        viz_drop_step(&drops[i], &viz_rng, 1, boost);
-        vrect(drops[i].x, drops[i].y, drops[i].len, 1, RGB(205, 215, 225));
+    for (int i = 0; i < nmax; i++) {
+      vrect(drops[i].x, drops[i].y, drops[i].len, big ? 2 : 1, BLACK);
+      if (i < ndrops) {
+        viz_drop_step(&drops[i], &viz_rng, 1, boost, viz_h);
+        vrect(drops[i].x, drops[i].y, drops[i].len, big ? 2 : 1, RGB(205, 215, 225));
       }
     }
   } else if (tex == TEX_SEA) {
-    int amp = 3 + amt * 15 / 100;
+    int amp = (3 + amt * 15 / 100) * (big ? 3 : 1);
     for (int c = 0; c < VIZ_COLS; c++) {
-      int y = viz_wave_y(c, viz_t, amp), old = sea_y[c];
+      int y = viz_wave_y(c, viz_t, amp, viz_h), old = sea_y[c];
       if (y == old) {
         continue;
       }
@@ -321,11 +338,11 @@ static void viz_update(int live) {
     fan_blades(fan_phase, ACCENT);
   } else { /* no texture: the grain of the noise itself, dots as white, pink or brown as the colour */
     uint16_t c = saved.colour < 40 ? WHITE : saved.colour < 90 ? ACCENT : RGB(160, 100, 70);
-    int dots = 8 + saved.level * 32 / 100;
-    for (int i = 0; i < 40; i++) {
+    int dots = (8 + saved.level * 32 / 100) * (big ? 3 : 1);
+    for (int i = 0; i < 120; i++) {
       vrect(grain_x[i], grain_y[i], 2, 2, BLACK);
       if (i < dots) {
-        grain_x[i] = (uint8_t)(viz_rand(&viz_rng) % (VIZ_W - 2)), grain_y[i] = (uint8_t)(viz_rand(&viz_rng) % (VIZ_H - 2));
+        grain_x[i] = (uint8_t)(viz_rand(&viz_rng) % (VIZ_W - 2)), grain_y[i] = (uint8_t)(viz_rand(&viz_rng) % (uint32_t)(viz_h - 2));
         vrect(grain_x[i], grain_y[i], 2, 2, c);
       }
     }
@@ -407,35 +424,112 @@ static void stats_line(int row, const char *label, uint32_t a, const char *mid, 
   text(8, BARS_BASE - SPEC_H + row * 16, t, row == 3 && b > 0 ? WHITE : ACCENT, FONT_SMALL);
 }
 
-/* The title row: the scene that sounds, or what SAVE is waiting for, or the name. */
-static void draw_title(void) {
-  char t[20];
-  int i = 0;
-  const char *src = "FRUSCIO";
-  if (save_armed) {
-    src = "SAVE: KEY";
-  } else if (cur_scene >= 0 && cur_bank == 0) {
-    t[i++] = (char)('1' + cur_scene), t[i++] = ' ';
-    src = scene_factory_name[cur_scene];
-  } else if (cur_scene >= 0) {
-    src = "USER ";
-    for (const char *c = src; *c; c++) t[i++] = *c;
-    t[i++] = (char)('1' + cur_scene);
-    src = scene_empty(&saved.user[cur_scene]) ? " EMPTY" : "";
-  }
-  for (const char *c = src; *c; c++) t[i++] = *c;
-  t[i] = 0;
-  draw_centered(0, SCREEN_W, 4, t, ACCENT, FONT_BIG);
+/* The toast: while a control turns, what it is and its value, big, in the place of the four small values (on the
+ * whole-screen view, in the top line). It goes after TOAST_MS. */
+enum { T_NONE, T_COLOUR, T_WIDTH, T_LEVEL, T_SLEEP, T_TONE, T_TEX, T_AMT };
+#define TOAST_MS 1500u
+static uint8_t toast_ctl;
+static uint32_t toast_at;
+
+static void cat(char *d, int *i, const char *s) {
+  while (*s) d[(*i)++] = *s++;
+  d[*i] = 0;
+}
+static void cat_int(char *d, int *i, int v, int plus) {
+  char n[12];
+  format_int(n, v);
+  if (plus && v > 0) d[(*i)++] = '+';
+  cat(d, i, n);
 }
 
-/* Title, colour name and the four values. */
-static void draw_controls(void) {
-  draw_title();
-  draw_centered(0, SCREEN_W, NAME_Y, colour_name(saved.colour), WHITE, FONT_BIG);
+static void toast_text(char *label, char *value) {
+  int i = 0, j = 0;
+  label[0] = value[0] = 0;
+  switch (toast_ctl) {
+  case T_COLOUR: cat(label, &i, "KNOB1  COLOUR"), cat_int(value, &j, saved.colour, 0); break;
+  case T_WIDTH: cat(label, &i, "KNOB2  STEREO WIDTH"), cat_int(value, &j, saved.width, 0), cat(value, &j, "%"); break;
+  case T_LEVEL: cat(label, &i, "KNOB3  LEVEL"), cat_int(value, &j, saved.level, 0), cat(value, &j, "%"); break;
+  case T_SLEEP:
+    cat(label, &i, "KNOB4  SLEEP TIMER");
+    if (saved.sleep == 0) {
+      cat(value, &j, "OFF");
+    } else {
+      cat_int(value, &j, sleep_minutes[saved.sleep], 0), cat(value, &j, " MIN");
+    }
+    break;
+  case T_TONE: cat(label, &i, "SELECT  TONE"), cat_int(value, &j, 5 * saved.tone, 1); break;
+  case T_TEX: cat(label, &i, "PRESETS  TEXTURE"), cat(value, &j, TEX_NAME[saved.texture]); break;
+  case T_AMT: cat(label, &i, "ALGORITHM  AMOUNT"), cat_int(value, &j, saved.tex_amt, 0), cat(value, &j, "%"); break;
+  default: break;
+  }
+}
+
+static void draw_title(void);
+
+/* the four small values, or the toast in their place */
+static void draw_values(void) {
+  if (view == VIEW_FULL) {
+    draw_title(); /* the toast, if any, is in the top line */
+    return;
+  }
+  rect(0, TOAST_Y, SCREEN_W, 48, BLACK);
+  if (toast_ctl) {
+    char label[32], value[24];
+    toast_text(label, value);
+    draw_centered(0, SCREEN_W, TOAST_Y, label, DIM, FONT_SMALL);
+    draw_centered(0, SCREEN_W, TOAST_Y + 16, value, ACCENT, FONT_BIG);
+    return;
+  }
   draw_value(0, "COLOUR", saved.colour);
   draw_value(1, "WIDTH", saved.width);
   draw_value(2, "LEVEL", saved.level);
   draw_value(3, "TONE", 5 * saved.tone);
+}
+
+static void toast(int ctl, uint32_t now) {
+  toast_ctl = (uint8_t)ctl, toast_at = now;
+}
+
+/* The title row: the scene that sounds, or what SAVE is waiting for, or the name. On the whole-screen view it is one
+ * small line with the colour after it, or the toast. */
+static void draw_title(void) {
+  char t[40];
+  int i = 0;
+  t[0] = 0;
+  if (view == VIEW_FULL && toast_ctl) {
+    char label[32], value[24];
+    toast_text(label, value);
+    cat(t, &i, label), cat(t, &i, "  "), cat(t, &i, value);
+    draw_centered(0, SCREEN_W, 4, t, ACCENT, FONT_SMALL);
+    return;
+  }
+  if (save_armed) {
+    cat(t, &i, "SAVE: KEY");
+  } else if (cur_scene >= 0 && cur_bank == 0) {
+    t[i++] = (char)('1' + cur_scene), t[i++] = ' ', t[i] = 0;
+    cat(t, &i, scene_factory_name[cur_scene]);
+  } else if (cur_scene >= 0) {
+    cat(t, &i, "USER ");
+    t[i++] = (char)('1' + cur_scene), t[i] = 0;
+    cat(t, &i, scene_empty(&saved.user[cur_scene]) ? " EMPTY" : "");
+  } else {
+    cat(t, &i, "FRUSCIO");
+  }
+  if (view == VIEW_FULL) {
+    cat(t, &i, "  "), cat(t, &i, colour_name(saved.colour));
+    draw_centered(0, SCREEN_W, 4, t, WHITE, FONT_SMALL);
+    return;
+  }
+  draw_centered(0, SCREEN_W, 4, t, ACCENT, FONT_BIG);
+}
+
+/* Title, colour name and the values. */
+static void draw_controls(void) {
+  draw_title();
+  if (view != VIEW_FULL) {
+    draw_centered(0, SCREEN_W, NAME_Y, colour_name(saved.colour), WHITE, FONT_BIG);
+  }
+  draw_values();
 }
 
 static scene_t capture(void) {
@@ -452,7 +546,8 @@ static void draw_all(void) {
   for (int b = 0; b < SPEC_BARS; b++) {
     shown[b] = 0; /* the bars are gone with the clear */
   }
-  viz_reset = 1;
+  view_geometry();
+  viz_reset = 1, viz_blank = 1;
   draw_controls();
 }
 
@@ -527,15 +622,14 @@ void loop(void) {
       sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
     }
   }
-  if (btn_p(BTN_FX)) { /* bars <-> the animation of the texture */
-    viz_mode ^= 1;
+  if (btn_p(BTN_FX)) { /* the animation under the values -> the bars -> the animation on the whole screen */
+    view = (uint8_t)((view + 1) % VIEWS);
     if (screen_lit) {
-      rect(0, VIZ_Y, VIZ_W, VIZ_H, BLACK);
-      for (int b = 0; b < SPEC_BARS; b++) {
-        shown[b] = 0;
-      }
+      draw_all();
+      drawn_fade = drawn_master = -1, drawn_sleep = -99;
+    } else {
+      view_geometry();
     }
-    viz_reset = 1, viz_blank = 0;
   }
   if (btn_p(BTN_ARP)) {
     stats_on = !stats_on;
@@ -556,37 +650,32 @@ void loop(void) {
   int l = clamp_int(saved.level + 2 * accel(ENC_KNOB3, enc_in(ENC_KNOB3)), 0, 100);
   if (c != saved.colour) {
     saved.colour = (uint8_t)c;
-    if (screen_lit) {
+    toast(T_COLOUR, now);
+    if (screen_lit && view != VIEW_FULL) {
       draw_centered(0, SCREEN_W, NAME_Y, colour_name(c), WHITE, FONT_BIG);
-      draw_value(0, "COLOUR", c);
     }
     dirty = 1, changed_at = now;
   }
   if (w != saved.width) {
     saved.width = (uint8_t)w;
-    if (screen_lit) {
-      draw_value(1, "WIDTH", w);
-    }
+    toast(T_WIDTH, now);
     dirty = 1, changed_at = now;
   }
   if (l != saved.level) {
     saved.level = (uint8_t)l;
-    if (screen_lit) {
-      draw_value(2, "LEVEL", l);
-    }
+    toast(T_LEVEL, now);
     dirty = 1, changed_at = now;
   }
   int tn = clamp_int(saved.tone + (int)enc_in(ENC_SELECT), -TONE_STEPS, TONE_STEPS);
   if (tn != saved.tone) {
     saved.tone = (int8_t)tn;
-    if (screen_lit) {
-      draw_value(3, "TONE", 5 * tn);
-    }
+    toast(T_TONE, now);
     dirty = 1, changed_at = now;
   }
   int tx = clamp_int(saved.texture + (int)enc_in(ENC_PRESETS), 0, TEX_COUNT - 1);
   int ta = clamp_int(saved.tex_amt + 5 * (int)enc_in(ENC_ALGORITHM), 0, 100);
   if (tx != saved.texture || ta != saved.tex_amt) {
+    toast(tx != saved.texture ? T_TEX : T_AMT, now);
     saved.texture = (uint8_t)tx, saved.tex_amt = (uint8_t)ta;
     dirty = 1, changed_at = now;
     drawn_sleep = -99; /* redraw the bottom row */
@@ -649,6 +738,19 @@ void loop(void) {
     saved.sleep = (uint8_t)s;
     sleeptimer_arm(&timer, s);
     dirty = 1, changed_at = now;
+    toast(T_SLEEP, now);
+  }
+  /* the toast: drawn when a control turned this pass, gone TOAST_MS after the last turn */
+  {
+    static uint8_t drawn_ctl;
+    static uint32_t drawn_at;
+    if (toast_ctl && now - toast_at > TOAST_MS) {
+      toast_ctl = 0;
+    }
+    if (screen_lit && (toast_ctl != drawn_ctl || (toast_ctl && toast_at != drawn_at))) {
+      drawn_ctl = toast_ctl, drawn_at = toast_at;
+      draw_values();
+    }
   }
   if (play && sleeptimer_tick(&timer, raw_dt)) {
     play = 0; /* the time is up: the last minute has already brought the sound to nothing */
@@ -720,12 +822,12 @@ void loop(void) {
     stats_line(2, "A BLOCK LASTS ", BLOCK_US, " US", 0, 0);
     stats_line(3, "TOO SLOW: ", over, " OF ", blocks, " BLOCKS");
   }
-  if (!stats_on && screen_lit && now - bars_at >= 80) {
+  if (!stats_on && screen_lit && now - bars_at >= (view == VIEW_FULL ? 120u : 80u)) { /* the whole screen: fewer frames, more rows */
     bars_at = now;
-    if (viz_mode) {
-      viz_update(active);
-    } else {
+    if (view == VIEW_BARS) {
       update_bars(active);
+    } else {
+      viz_update(active);
     }
   }
 
