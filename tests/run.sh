@@ -31,18 +31,25 @@ else
 fi
 
 # 2. The spectrum, level and headroom of the noise.
-$CC $CFLAGS tests/spectrum_test.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/spectrum_test"
+$CC $CFLAGS tests/spectrum_test.c src/dsp/noise.c src/dsp/texture.c src/dsp/engine.c -lm -o "$OUT/spectrum_test"
 if [ "$MODE" = "--calibrate" ]; then
-  exec "$OUT/spectrum_test" --calibrate
+  "$OUT/spectrum_test" --calibrate
+  $CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/texture_test"
+  "$OUT/texture_test" --calibrate
+  exit 0
 fi
 "$OUT/spectrum_test"
 
 # 3. The screen's spectrum analyser.
 if [ -f tests/ui_test.c ]; then
-  $CC $CFLAGS tests/ui_test.c src/ui/spectrum.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/ui_test"
+  $CC $CFLAGS tests/ui_test.c src/ui/spectrum.c src/dsp/noise.c src/dsp/texture.c src/dsp/engine.c -lm -o "$OUT/ui_test"
   "$OUT/ui_test"
 fi
-# 4. The sleep timer.
+# 4. The textures.
+$CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/texture_test"
+"$OUT/texture_test"
+
+# 5. The sleep timer.
 $CC $CFLAGS tests/sleeptimer_test.c src/dsp/sleeptimer.c -o "$OUT/sleeptimer_test"
 "$OUT/sleeptimer_test"
 echo "all tests passed"

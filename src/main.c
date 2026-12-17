@@ -6,6 +6,8 @@
  *   KNOB1    colour: 0 white, 64 pink, 128 brown (4 a click)
  *   KNOB2    stereo width: 0 mono .. 100 two independent noises
  *   KNOB3    level: 0 .. 100 (a trim; MASTER is the volume)
+ *   PRESETS  texture: none, rain, sea, wind, fan, fire (mixed in with the noise)
+ *   ALGORITHM how much texture: 0 .. 100 (a click is 5)
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
  *   MASTER   the FM-1's volume (the platform applies it; the screen shows it)
  *
@@ -24,10 +26,13 @@ typedef struct {
   uint8_t colour; /* 0 .. 128 */
   uint8_t width;  /* 0 .. 100 */
   uint8_t level;  /* 0 .. 100 */
-  uint8_t sleep; /* index into sleep_minutes; 0 = off (older saves had 0 here) */
+  uint8_t sleep; /* index into sleep_minutes; 0 = off */
+  uint8_t texture; /* TEX_NONE .. TEX_FIRE */
+  uint8_t tex_amt; /* 0 .. 100 */
 } saved_t;
-#define SAVED_MAGIC 0x46525301u /* "FRS" and a layout version */
-static saved_t saved = {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0};
+#define SAVED_MAGIC 0x46525302u /* "FRS" and a layout version */
+#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50}
+static saved_t saved = SAVED_DEFAULT;
 
 /* ---- the sound. loop() writes the next parameters into the idle one of two buffers and flips the index;
  * audio() reads the index once per block. A parameter that changes mid-block is just a block late, and
@@ -53,12 +58,14 @@ static void publish(int32_t amp_q15) {
   p->colour = saved.colour;
   p->width_q15 = width_q15(saved.width);
   p->gain_q15 = MUL15(level_gain_q15(saved.level), amp_q15);
+  p->texture = saved.texture;
+  p->texture_q15 = width_q15(saved.tex_amt);
   pidx = (uint8_t)(pidx ^ 1);
 }
 
 static int params_differ(int32_t amp_q15) {
   const engine_params_t *p = &pbuf[pidx];
-  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15);
+  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15) || p->texture != saved.texture || p->texture_q15 != width_q15(saved.tex_amt);
 }
 
 /* ---- the screen: 240 x 240. Only what changed is drawn: sending a row costs ~0.3 ms. */
@@ -87,28 +94,42 @@ static void draw_value(int col, const char *label, int v) { /* three columns of 
   draw_centered(col * 80, 80, VALUE_Y, s, ACCENT, FONT_BIG);
 }
 
-/* "SLEEP 45 MIN" when set, "SLEEP 12:30" counting down while it plays */
-static void draw_sleep(const sleeptimer_t *t, int play) {
+static const char *const TEX_NAME[TEX_COUNT] = {"NO TEXTURE", "RAIN", "SEA", "WIND", "FAN", "FIRE"};
+
+/* The bottom row: the texture and how much of it on the left; the sleep timer on the right, "SLEEP 45 MIN"
+ * when set and "SLEEP 12:30" counting down while it plays. */
+static void draw_bottom(const sleeptimer_t *t, int play) {
   rect(0, SLEEP_Y, SCREEN_W, text_height(FONT_SMALL), BLACK);
+  char s[20], n[12];
+  int i = 0;
+  for (const char *c = TEX_NAME[saved.texture]; *c; c++) s[i++] = *c;
+  if (saved.texture != TEX_NONE) {
+    s[i++] = ' ';
+    format_int(n, saved.tex_amt);
+    for (int k = 0; n[k]; k++) s[i++] = n[k];
+    s[i++] = '%';
+  }
+  s[i] = 0;
+  text(8, SLEEP_Y, s, saved.texture != TEX_NONE ? ACCENT : DIM, FONT_SMALL);
   if (t->idx == 0) {
     return;
   }
-  char s[20] = "SLEEP ", n[12];
-  int i = 6;
+  char z[20] = "SLEEP ";
+  i = 6;
   if (play) {
     uint32_t left = sleeptimer_left_s(t);
     format_int(n, (int32_t)(left / 60));
-    for (int k = 0; n[k]; k++) s[i++] = n[k];
-    s[i++] = ':';
-    s[i++] = (char)('0' + (left % 60) / 10);
-    s[i++] = (char)('0' + (left % 60) % 10);
+    for (int k = 0; n[k]; k++) z[i++] = n[k];
+    z[i++] = ':';
+    z[i++] = (char)('0' + (left % 60) / 10);
+    z[i++] = (char)('0' + (left % 60) % 10);
   } else {
     format_int(n, sleep_minutes[t->idx]);
-    for (int k = 0; n[k]; k++) s[i++] = n[k];
-    s[i++] = ' ', s[i++] = 'M', s[i++] = 'I', s[i++] = 'N';
+    for (int k = 0; n[k]; k++) z[i++] = n[k];
+    z[i++] = ' ', z[i++] = 'M', z[i++] = 'I', z[i++] = 'N';
   }
-  s[i] = 0;
-  text((SCREEN_W - text_width(s, FONT_SMALL)) / 2, SLEEP_Y, s, play ? ACCENT : DIM, FONT_SMALL);
+  z[i] = 0;
+  text(SCREEN_W - 8 - text_width(z, FONT_SMALL), SLEEP_Y, z, play ? ACCENT : DIM, FONT_SMALL);
 }
 
 static void draw_status(int play, int fade_pct, const sleeptimer_t *timer) {
@@ -121,7 +142,7 @@ static void draw_status(int play, int fade_pct, const sleeptimer_t *timer) {
   rect(0, STATUS_Y, SCREEN_W, text_height(FONT_SMALL), BLACK);
   text(8, STATUS_Y, play ? (fade_pct < 100 ? "FADING IN" : "PLAYING") : (fade_pct > 0 ? "FADING OUT" : "STOPPED"), play ? ACCENT : DIM, FONT_SMALL);
   text(SCREEN_W - 8 - text_width(master, FONT_SMALL), STATUS_Y, master, DIM, FONT_SMALL);
-  draw_sleep(timer, play);
+  draw_bottom(timer, play);
 }
 
 /* The bars grow with the sound and fall back 3 steps a frame; only the part that moved is drawn. */
@@ -168,8 +189,8 @@ static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi :
 #define FADE_STEP (FADE_ONE / FADE_MS) /* per millisecond */
 
 void setup(void) {
-  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS) {
-    saved = (saved_t){SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0};
+  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS || saved.texture >= TEX_COUNT || saved.tex_amt > 100) {
+    saved = (saved_t)SAVED_DEFAULT;
   }
   sleeptimer_arm(&timer, saved.sleep);
   engine_init(&eng, micros() ^ 0x5EED1234u);
@@ -223,6 +244,13 @@ void loop(void) {
     saved.level = (uint8_t)l;
     draw_value(2, "LEVEL", l);
     dirty = 1, changed_at = now;
+  }
+  int tx = clamp_int(saved.texture + (int)encoder(ENC_PRESETS), 0, TEX_COUNT - 1);
+  int ta = clamp_int(saved.tex_amt + 5 * (int)encoder(ENC_ALGORITHM), 0, 100);
+  if (tx != saved.texture || ta != saved.tex_amt) {
+    saved.texture = (uint8_t)tx, saved.tex_amt = (uint8_t)ta;
+    dirty = 1, changed_at = now;
+    drawn_sleep = -99; /* redraw the bottom row */
   }
   int s = clamp_int(saved.sleep + (int)encoder(ENC_KNOB4), 0, SLEEP_STEPS - 1);
   if (s != saved.sleep) {

@@ -91,7 +91,7 @@ static void test_sines(void) {
  * the bars that are neither on the floor nor at the top. */
 static double noise_slope(int colour, double *level_white_bar) {
   static engine_t e;
-  engine_params_t p = {colour, 32768, 32768};
+  engine_params_t p = {colour, 32768, 32768, TEX_NONE, 0};
   int32_t buf[512];
   int16_t x[SPEC_N];
   double acc[SPEC_BARS] = {0};
