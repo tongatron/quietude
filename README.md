@@ -65,7 +65,7 @@ Read `docs/foma.md` ("Commands" and "When it goes wrong") first: it also covers 
 
 ## Not built yet
 
-Textures (rain, sea, wind, fan, fire), tone control, sleep timer with fade, scenes (factory and user banks), night mode.
+Textures (rain, sea, wind, fan, fire), tone control, scenes (factory and user banks), night mode.
 See `docs/design.html`.
 
 ## License

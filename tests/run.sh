@@ -42,4 +42,7 @@ if [ -f tests/ui_test.c ]; then
   $CC $CFLAGS tests/ui_test.c src/ui/spectrum.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/ui_test"
   "$OUT/ui_test"
 fi
+# 4. The sleep timer.
+$CC $CFLAGS tests/sleeptimer_test.c src/dsp/sleeptimer.c -o "$OUT/sleeptimer_test"
+"$OUT/sleeptimer_test"
 echo "all tests passed"

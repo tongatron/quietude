@@ -167,7 +167,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
-   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento non è ancora sviluppato</b>, e nemmeno texture e modalità notte. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
+   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4); mancano ancora texture, tono, scene e modalità notte. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
    <h3>Cosa fare adesso</h3>
    <ol class="todo">
     <li>Fai il backup completo della FM-1 e verifica di saper tornare al firmware ufficiale V15.</li>
@@ -215,7 +215,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
     <tr><td>PLAY con dissolvenza</td><td class="ok">fatto</td><td>2 secondi in entrata e in uscita</td></tr>
     <tr><td>Spettro sullo schermo</td><td class="ok">fatto</td><td>24 barre, aggiornate circa 12 volte al secondo</td></tr>
     <tr><td>Salvataggio delle impostazioni</td><td class="ok">fatto</td><td>solo a riproduzione ferma</td></tr>
-    <tr><td><b>Timer di spegnimento</b></td><td class="no">non ancora</td><td>oggi non c'è: il suono si ferma solo con PLAY. È la tappa «Notte»</td></tr>
+    <tr><td><b>Timer di spegnimento</b></td><td class="ok">fatto</td><td>KNOB4: spento, 15, 30, 45, 60, 90, 120, 180 minuti; l'ultimo minuto sfuma e il suono si ferma. Testato sul computer e in emulatore, non ancora sulla FM-1</td></tr>
     <tr><td>Modalità notte</td><td class="no">non ancora</td><td>schermo e LED non si spengono da soli</td></tr>
     <tr><td>Texture (pioggia, mare, vento…)</td><td class="no">non ancora</td><td></td></tr>
     <tr><td>Tono, scene, banchi utente</td><td class="no">non ancora</td><td></td></tr>
@@ -232,10 +232,11 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
   <h4>Sulla FM-1 (e nell'emulatore)</h4>
   <ul>
    <li><b>PLAY</b>: avvia e ferma il rumore, con una dissolvenza di 2 secondi. Il LED è acceso mentre suona.</li>
-   <li><b>KNOB1: colore</b>. Da 0 (bianco, piatto) a 64 (rosa, −3 dB per ottava) a 128 (marrone, −6 dB per ottava). Lo schermo mostra il nome: WHITE, WHITE-PINK, PINK, PINK-BROWN, BROWN.</li>
+   <li><b>KNOB1: colore</b>. Da 0 (bianco, piatto) a 64 (rosa, −3 dB per ottava) a 128 (marrone, −6 dB per ottava), a passi di 4 per click. Lo schermo mostra il nome: WHITE, WHITE-PINK, PINK, PINK-BROWN, BROWN.</li>
    <li><b>KNOB2: larghezza stereo</b>, da 0 (mono) a 100 (due rumori indipendenti).</li>
    <li><b>KNOB3: livello</b>, da 0 a 100. È una regolazione fine; il volume vero è MASTER.</li>
    <li><b>MASTER</b>: il volume della FM-1. Lo applica la piattaforma, lo schermo ne mostra il valore.</li>
+   <li><b>KNOB4: timer di spegnimento</b>. Un click per passo: spento, 15, 30, 45, 60, 90, 120, 180 minuti. Parte quando premi PLAY e lo schermo conta alla rovescia (SLEEP 59:54). Nell'ultimo minuto il suono scende piano fino a zero, poi si ferma da solo. Cambiare la durata mentre suona la fa ripartire da capo.</li>
    <li>Le altre manopole, i tasti e i pulsanti non fanno ancora niente.</li>
   </ul>
   <p>Lo schermo mostra in basso lo spettro: con il bianco le barre sono pari, con il rosa scendono dolcemente verso destra, con il marrone scendono ripide.</p>
@@ -532,14 +533,16 @@ void audio(int32_t *out, uint32_t frames) {
 │  ├─ dsp/noise.c        ✓ generatori e COLORE (bianco, rosa, marrone)
 │  ├─ dsp/engine.c       ✓ coppia stereo, rampe, DC blocker, larghezza, soft clip
 │  ├─ dsp/textures.c     ○ pioggia, mare, vento, ventola, camino
-│  ├─ dsp/mixer.c        ○ strati, timer
+│  ├─ dsp/sleeptimer.c   ✓ timer di spegnimento, ultimo minuto in dissolvenza
+│  ├─ dsp/mixer.c        ○ strati
 │  ├─ app/scenes.c       ○ scene di fabbrica e utente
 │  └─ ui/spectrum.c      ✓ FFT a 256 punti e 24 barre
 ├─ tools/gen_tables.py   ✓ tabelle dell'analizzatore
 ├─ tests/
 │  ├─ run.sh             ✓ lancia tutto, anche con sanitizer e taratura
 │  ├─ spectrum_test.c    ✓ pendenze, DC, clip, RMS, stereo (76 controlli)
-│  └─ ui_test.c          ✓ analizzatore dello schermo (20 controlli)
+│  ├─ ui_test.c          ✓ analizzatore dello schermo (20 controlli)
+│  └─ sleeptimer_test.c  ✓ timer: durate, scatto, dissolvenza
 └─ docs/                 questo sito (design.html) e il README di foma</code></pre>
   </div>
  </div>
@@ -961,7 +964,7 @@ function drawGallery(){GAL.forEach(([s,,st],i)=>{const c=$('gal'+i).getContext('
 const ROAD=[['Preparazione','Backup, ritorno a V15, foma in Docker, emulatore aperto, CLAUDE.md scritto.',1,'fatta (il backup della FM-1 resta a te)'],
  ['Primo suono','Bianco, rosa e marrone, COLORE, PLAY con rampa, test sulle pendenze.',1,'fatta: misurata sul computer e provata su una FM-1 vera'],
  ['Interfaccia','Mockup nel Designer, schermate HOME, COLORE e TIMER, font e palette, screenshot di riferimento.',.2,'in parte: una sola schermata, con spettro; niente Designer, niente screenshot di riferimento'],
- ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',.1,'solo i salvataggi; il timer non c’è ancora'],
+ ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',.6,'timer e salvataggi fatti; manca la modalità notte (schermo e LED spenti)'],
  ['Texture e strati','Pioggia, mare, vento, ventola, camino; mixer a quattro strati; sedici scene di fabbrica.',0,'non iniziata'],
  ['Release','Passaggio a fm1-base, CI con toolchain ed emulatore, installer su GitHub Pages, segnalazione a Firmware Hub e awesome-fm-1.',.2,'in parte: sito e emulatore online; il repository è privato']];
 $('road').innerHTML=ROAD.map(([h,p,w,l])=>`<div class="r"><h3>${h}</h3><div><p>${p}</p><div class="bar"><span style="width:${w*100}%"></span></div><small>${l}</small></div></div>`).join('');

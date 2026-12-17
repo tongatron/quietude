@@ -3,14 +3,16 @@
  * repeat), with a spectrum on the screen.
  *
  *   PLAY     start / stop, with a 2 s fade each way; its light is on while it plays
- *   KNOB1    colour: 0 white, 64 pink, 128 brown
+ *   KNOB1    colour: 0 white, 64 pink, 128 brown (4 a click)
  *   KNOB2    stereo width: 0 mono .. 100 two independent noises
  *   KNOB3    level: 0 .. 100 (a trim; MASTER is the volume)
+ *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
  *   MASTER   the FM-1's volume (the platform applies it; the screen shows it)
  *
  * The sound is src/dsp (integers, tested on a computer by tests/run.sh); the screen's spectrum is
  * src/ui; this file is only the panel and the screen. What it can call: platform/fm1.h. */
 #include "dsp/engine.h"
+#include "dsp/sleeptimer.h"
 #include "fm1.h"
 #include "ui/spectrum.h"
 
@@ -22,7 +24,7 @@ typedef struct {
   uint8_t colour; /* 0 .. 128 */
   uint8_t width;  /* 0 .. 100 */
   uint8_t level;  /* 0 .. 100 */
-  uint8_t reserved;
+  uint8_t sleep; /* index into sleep_minutes; 0 = off (older saves had 0 here) */
 } saved_t;
 #define SAVED_MAGIC 0x46525301u /* "FRS" and a layout version */
 static saved_t saved = {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0};
@@ -30,6 +32,7 @@ static saved_t saved = {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0};
 /* ---- the sound. loop() writes the next parameters into the idle one of two buffers and flips the index;
  * audio() reads the index once per block. A parameter that changes mid-block is just a block late, and
  * the engine glides to every new value, so nothing clicks. */
+static sleeptimer_t timer; /* loop() only */
 static engine_t eng;
 static engine_params_t pbuf[2];
 static volatile uint8_t pidx;
@@ -65,7 +68,8 @@ static int params_differ(int32_t amp_q15) {
 #define LABEL_Y 84
 #define VALUE_Y 100
 #define BARS_BASE 204 /* the bars stand on this row and grow up by SPEC_H */
-#define STATUS_Y 214
+#define STATUS_Y 206
+#define SLEEP_Y 224
 
 static void draw_centered(int x, int w, int y, const char *s, uint16_t color, int font) {
   rect(x, y, w, text_height(font), BLACK);
@@ -83,7 +87,31 @@ static void draw_value(int col, const char *label, int v) { /* three columns of 
   draw_centered(col * 80, 80, VALUE_Y, s, ACCENT, FONT_BIG);
 }
 
-static void draw_status(int play, int fade_pct) {
+/* "SLEEP 45 MIN" when set, "SLEEP 12:30" counting down while it plays */
+static void draw_sleep(const sleeptimer_t *t, int play) {
+  rect(0, SLEEP_Y, SCREEN_W, text_height(FONT_SMALL), BLACK);
+  if (t->idx == 0) {
+    return;
+  }
+  char s[20] = "SLEEP ", n[12];
+  int i = 6;
+  if (play) {
+    uint32_t left = sleeptimer_left_s(t);
+    format_int(n, (int32_t)(left / 60));
+    for (int k = 0; n[k]; k++) s[i++] = n[k];
+    s[i++] = ':';
+    s[i++] = (char)('0' + (left % 60) / 10);
+    s[i++] = (char)('0' + (left % 60) % 10);
+  } else {
+    format_int(n, sleep_minutes[t->idx]);
+    for (int k = 0; n[k]; k++) s[i++] = n[k];
+    s[i++] = ' ', s[i++] = 'M', s[i++] = 'I', s[i++] = 'N';
+  }
+  s[i] = 0;
+  text((SCREEN_W - text_width(s, FONT_SMALL)) / 2, SLEEP_Y, s, play ? ACCENT : DIM, FONT_SMALL);
+}
+
+static void draw_status(int play, int fade_pct, const sleeptimer_t *timer) {
   char master[20] = "MASTER ", n[12];
   format_int(n, (int32_t)((master_knob() * 100u + 511u) / 1023u));
   for (int i = 0; n[i]; i++) {
@@ -93,6 +121,7 @@ static void draw_status(int play, int fade_pct) {
   rect(0, STATUS_Y, SCREEN_W, text_height(FONT_SMALL), BLACK);
   text(8, STATUS_Y, play ? (fade_pct < 100 ? "FADING IN" : "PLAYING") : (fade_pct > 0 ? "FADING OUT" : "STOPPED"), play ? ACCENT : DIM, FONT_SMALL);
   text(SCREEN_W - 8 - text_width(master, FONT_SMALL), STATUS_Y, master, DIM, FONT_SMALL);
+  draw_sleep(timer, play);
 }
 
 /* The bars grow with the sound and fall back 3 steps a frame; only the part that moved is drawn. */
@@ -127,6 +156,7 @@ static int accel(int e, int32_t detents) {
     return 0;
   }
   last[e] = now;
+  detents = detents > 3 ? 3 : detents < -3 ? -3 : detents; /* never a jump, however many clicks arrive in one pass */
   return detents * (dt < 25 ? 4 : dt < 60 ? 2 : 1);
 }
 
@@ -138,9 +168,10 @@ static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi :
 #define FADE_STEP (FADE_ONE / FADE_MS) /* per millisecond */
 
 void setup(void) {
-  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100) {
+  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS) {
     saved = (saved_t){SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0};
   }
+  sleeptimer_arm(&timer, saved.sleep);
   engine_init(&eng, micros() ^ 0x5EED1234u);
   publish(0);
   pbuf[pidx ^ 1] = pbuf[pidx]; /* both buffers start the same */
@@ -151,7 +182,7 @@ void setup(void) {
   draw_value(0, "COLOUR", saved.colour);
   draw_value(1, "WIDTH", saved.width);
   draw_value(2, "LEVEL", saved.level);
-  draw_status(0, 0);
+  draw_status(0, 0, &timer);
   print("fruscio: up");
 }
 
@@ -159,8 +190,9 @@ void loop(void) {
   static uint32_t last_ms, changed_at, quiet_since, bars_at;
   static int32_t fade;
   static uint8_t play, dirty;
+  static int drawn_sleep = -1;
   static int drawn_fade = -1, drawn_master = -1;
-  uint32_t now = millis(), dt = now - last_ms;
+  uint32_t now = millis(), dt = now - last_ms, raw_dt = dt;
   last_ms = now;
   if (dt > 100) {
     dt = 100; /* a long pass (a save, a slow redraw) must not jump the fade */
@@ -169,8 +201,11 @@ void loop(void) {
   /* panel */
   if (button_pressed(BTN_PLAY)) {
     play = !play;
+    if (play) {
+      sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
+    }
   }
-  int c = clamp_int(saved.colour + accel(ENC_KNOB1, encoder(ENC_KNOB1)), 0, NOISE_COLOUR_BROWN);
+  int c = clamp_int(saved.colour + 4 * accel(ENC_KNOB1, encoder(ENC_KNOB1)), 0, NOISE_COLOUR_BROWN);
   int w = clamp_int(saved.width + 2 * accel(ENC_KNOB2, encoder(ENC_KNOB2)), 0, 100);
   int l = clamp_int(saved.level + 2 * accel(ENC_KNOB3, encoder(ENC_KNOB3)), 0, 100);
   if (c != saved.colour) {
@@ -189,6 +224,15 @@ void loop(void) {
     draw_value(2, "LEVEL", l);
     dirty = 1, changed_at = now;
   }
+  int s = clamp_int(saved.sleep + (int)encoder(ENC_KNOB4), 0, SLEEP_STEPS - 1);
+  if (s != saved.sleep) {
+    saved.sleep = (uint8_t)s;
+    sleeptimer_arm(&timer, s);
+    dirty = 1, changed_at = now;
+  }
+  if (play && sleeptimer_tick(&timer, raw_dt)) {
+    play = 0; /* the time is up: the last minute has already brought the sound to nothing */
+  }
   led_button(BTN_PLAY, play);
 
   /* fade, and the sound's parameters */
@@ -197,7 +241,7 @@ void loop(void) {
   } else if (!play && fade > 0) {
     fade = fade - (int32_t)dt * FADE_STEP < 0 ? 0 : fade - (int32_t)dt * FADE_STEP;
   }
-  int32_t amp = MUL15(fade >> 10, fade >> 10);
+  int32_t amp = MUL15(MUL15(fade >> 10, fade >> 10), sleeptimer_gain_q15(&timer));
   if (params_differ(amp)) {
     publish(amp);
   }
@@ -210,9 +254,10 @@ void loop(void) {
 
   /* screen: status when it changes, the spectrum at ~12 frames a second while there is sound to show */
   int fade_pct = (int)(fade >> 10) * 100 / 32768, master = (int)(master_knob() >> 3);
-  if (fade_pct != drawn_fade || master != drawn_master) {
-    drawn_fade = fade_pct, drawn_master = master;
-    draw_status(play, fade_pct);
+  int sleep_shown = timer.idx == 0 ? -1 : play ? (int)sleeptimer_left_s(&timer) : -2 - timer.idx;
+  if (fade_pct != drawn_fade || master != drawn_master || sleep_shown != drawn_sleep) {
+    drawn_fade = fade_pct, drawn_master = master, drawn_sleep = sleep_shown;
+    draw_status(play, fade_pct, &timer);
   }
   if (now - bars_at >= 80) {
     bars_at = now;
