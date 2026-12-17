@@ -1,0 +1,10 @@
+{
+  "name": "FRUSCIO",
+  "version": "0.1",
+  "identity": "FM-1_95",
+  "options": {
+    "usb_audio": false,
+    "trs_midi": false,
+    "midi_clock": false
+  }
+}

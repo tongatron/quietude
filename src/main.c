@@ -1,0 +1,227 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Fruscio: a noise machine for the M-VAVE FM-1. White, pink and brown noise, made live (no loop to hear
+ * repeat), with a spectrum on the screen.
+ *
+ *   PLAY     start / stop, with a 2 s fade each way; its light is on while it plays
+ *   KNOB1    colour: 0 white, 64 pink, 128 brown
+ *   KNOB2    stereo width: 0 mono .. 100 two independent noises
+ *   KNOB3    level: 0 .. 100 (a trim; MASTER is the volume)
+ *   MASTER   the FM-1's volume (the platform applies it; the screen shows it)
+ *
+ * The sound is src/dsp (integers, tested on a computer by tests/run.sh); the screen's spectrum is
+ * src/ui; this file is only the panel and the screen. What it can call: platform/fm1.h. */
+#include "dsp/engine.h"
+#include "fm1.h"
+#include "ui/spectrum.h"
+
+#define MUL15(a, b) ((int32_t)(((int64_t)(a) * (int64_t)(b) + 16384) >> 15))
+
+/* ---- what survives power-off. Saved only when nothing plays (a save stalls the sound ~50 ms a sector). */
+typedef struct {
+  uint32_t magic;
+  uint8_t colour; /* 0 .. 128 */
+  uint8_t width;  /* 0 .. 100 */
+  uint8_t level;  /* 0 .. 100 */
+  uint8_t reserved;
+} saved_t;
+#define SAVED_MAGIC 0x46525301u /* "FRS" and a layout version */
+static saved_t saved = {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0};
+
+/* ---- the sound. loop() writes the next parameters into the idle one of two buffers and flips the index;
+ * audio() reads the index once per block. A parameter that changes mid-block is just a block late, and
+ * the engine glides to every new value, so nothing clicks. */
+static engine_t eng;
+static engine_params_t pbuf[2];
+static volatile uint8_t pidx;
+static volatile uint8_t active; /* audio() renders only while this is 1: a stopped machine costs nothing */
+
+void audio(int32_t *out, uint32_t frames) {
+  if (active) {
+    engine_render(&eng, &pbuf[pidx], out, frames);
+  }
+}
+
+/* ---- control values to engine values */
+static int32_t level_gain_q15(int level) { return (level * level * 32768 + 5000) / 10000; } /* a squared curve: 50 is -12 dB */
+static int32_t width_q15(int width) { return (width * 32768 + 50) / 100; }
+
+static void publish(int32_t amp_q15) {
+  engine_params_t *p = &pbuf[pidx ^ 1];
+  p->colour = saved.colour;
+  p->width_q15 = width_q15(saved.width);
+  p->gain_q15 = MUL15(level_gain_q15(saved.level), amp_q15);
+  pidx = (uint8_t)(pidx ^ 1);
+}
+
+static int params_differ(int32_t amp_q15) {
+  const engine_params_t *p = &pbuf[pidx];
+  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15);
+}
+
+/* ---- the screen: 240 x 240. Only what changed is drawn: sending a row costs ~0.3 ms. */
+#define ACCENT RGB(255, 143, 166)
+#define DIM RGB(130, 118, 118)
+#define NAME_Y 44
+#define LABEL_Y 84
+#define VALUE_Y 100
+#define BARS_BASE 204 /* the bars stand on this row and grow up by SPEC_H */
+#define STATUS_Y 214
+
+static void draw_centered(int x, int w, int y, const char *s, uint16_t color, int font) {
+  rect(x, y, w, text_height(font), BLACK);
+  text(x + (w - text_width(s, font)) / 2, y, s, color, font);
+}
+
+static const char *colour_name(int c) {
+  return c < 8 ? "WHITE" : c < 56 ? "WHITE-PINK" : c <= 72 ? "PINK" : c < 120 ? "PINK-BROWN" : "BROWN";
+}
+
+static void draw_value(int col, const char *label, int v) { /* three columns of 80 px */
+  char s[12];
+  format_int(s, v);
+  draw_centered(col * 80, 80, LABEL_Y, label, DIM, FONT_SMALL);
+  draw_centered(col * 80, 80, VALUE_Y, s, ACCENT, FONT_BIG);
+}
+
+static void draw_status(int play, int fade_pct) {
+  char master[20] = "MASTER ", n[12];
+  format_int(n, (int32_t)((master_knob() * 100u + 511u) / 1023u));
+  for (int i = 0; n[i]; i++) {
+    master[7 + i] = n[i];
+    master[8 + i] = 0;
+  }
+  rect(0, STATUS_Y, SCREEN_W, text_height(FONT_SMALL), BLACK);
+  text(8, STATUS_Y, play ? (fade_pct < 100 ? "FADING IN" : "PLAYING") : (fade_pct > 0 ? "FADING OUT" : "STOPPED"), play ? ACCENT : DIM, FONT_SMALL);
+  text(SCREEN_W - 8 - text_width(master, FONT_SMALL), STATUS_Y, master, DIM, FONT_SMALL);
+}
+
+/* The bars grow with the sound and fall back 3 steps a frame; only the part that moved is drawn. */
+static uint8_t shown[SPEC_BARS];
+
+static void update_bars(int live) {
+  uint8_t h[SPEC_BARS] = {0};
+  if (live) {
+    int16_t x[SPEC_N];
+    uint32_t pos = eng.tap_pos;
+    for (uint32_t i = 0; i < SPEC_N; i++) {
+      x[i] = eng.tap[(pos - SPEC_N + i) & (ENGINE_TAP_LEN - 1)];
+    }
+    spectrum_analyse(x, h);
+  }
+  for (int b = 0; b < SPEC_BARS; b++) {
+    int now = h[b] >= shown[b] ? h[b] : (shown[b] > 3 ? shown[b] - 3 : 0), x0 = b * 10 + 1;
+    if (now > shown[b]) {
+      rect(x0, BARS_BASE - now, 8, now - shown[b], ACCENT);
+    } else if (now < shown[b]) {
+      rect(x0, BARS_BASE - shown[b], 8, shown[b] - now, BLACK);
+    }
+    shown[b] = (uint8_t)now;
+  }
+}
+
+/* detents turned this pass -> steps: a slow turn is 1 a detent, a fast spin up to 4 */
+static int accel(int e, int32_t detents) {
+  static uint32_t last[ENC_COUNT];
+  uint32_t now = millis(), dt = now - last[e];
+  if (!detents) {
+    return 0;
+  }
+  last[e] = now;
+  return detents * (dt < 25 ? 4 : dt < 60 ? 2 : 1);
+}
+
+static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+/* ---- the play fade: Q25, 0 .. 1 over FADE_MS, squared into an amplitude so it sounds even */
+#define FADE_MS 2000
+#define FADE_ONE (32768 << 10)
+#define FADE_STEP (FADE_ONE / FADE_MS) /* per millisecond */
+
+void setup(void) {
+  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100) {
+    saved = (saved_t){SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0};
+  }
+  engine_init(&eng, micros() ^ 0x5EED1234u);
+  publish(0);
+  pbuf[pidx ^ 1] = pbuf[pidx]; /* both buffers start the same */
+
+  clear(BLACK);
+  draw_centered(0, SCREEN_W, 4, "FRUSCIO", ACCENT, FONT_BIG);
+  draw_centered(0, SCREEN_W, NAME_Y, colour_name(saved.colour), WHITE, FONT_BIG);
+  draw_value(0, "COLOUR", saved.colour);
+  draw_value(1, "WIDTH", saved.width);
+  draw_value(2, "LEVEL", saved.level);
+  draw_status(0, 0);
+  print("fruscio: up");
+}
+
+void loop(void) {
+  static uint32_t last_ms, changed_at, quiet_since, bars_at;
+  static int32_t fade;
+  static uint8_t play, dirty;
+  static int drawn_fade = -1, drawn_master = -1;
+  uint32_t now = millis(), dt = now - last_ms;
+  last_ms = now;
+  if (dt > 100) {
+    dt = 100; /* a long pass (a save, a slow redraw) must not jump the fade */
+  }
+
+  /* panel */
+  if (button_pressed(BTN_PLAY)) {
+    play = !play;
+  }
+  int c = clamp_int(saved.colour + accel(ENC_KNOB1, encoder(ENC_KNOB1)), 0, NOISE_COLOUR_BROWN);
+  int w = clamp_int(saved.width + 2 * accel(ENC_KNOB2, encoder(ENC_KNOB2)), 0, 100);
+  int l = clamp_int(saved.level + 2 * accel(ENC_KNOB3, encoder(ENC_KNOB3)), 0, 100);
+  if (c != saved.colour) {
+    saved.colour = (uint8_t)c;
+    draw_centered(0, SCREEN_W, NAME_Y, colour_name(c), WHITE, FONT_BIG);
+    draw_value(0, "COLOUR", c);
+    dirty = 1, changed_at = now;
+  }
+  if (w != saved.width) {
+    saved.width = (uint8_t)w;
+    draw_value(1, "WIDTH", w);
+    dirty = 1, changed_at = now;
+  }
+  if (l != saved.level) {
+    saved.level = (uint8_t)l;
+    draw_value(2, "LEVEL", l);
+    dirty = 1, changed_at = now;
+  }
+  led_button(BTN_PLAY, play);
+
+  /* fade, and the sound's parameters */
+  if (play && fade < FADE_ONE) {
+    fade = fade + (int32_t)dt * FADE_STEP > FADE_ONE ? FADE_ONE : fade + (int32_t)dt * FADE_STEP;
+  } else if (!play && fade > 0) {
+    fade = fade - (int32_t)dt * FADE_STEP < 0 ? 0 : fade - (int32_t)dt * FADE_STEP;
+  }
+  int32_t amp = MUL15(fade >> 10, fade >> 10);
+  if (params_differ(amp)) {
+    publish(amp);
+  }
+  if (play || fade > 0) {
+    active = 1;
+    quiet_since = now;
+  } else if (active && now - quiet_since > 150) {
+    active = 0; /* the engine has glided to silence by now */
+  }
+
+  /* screen: status when it changes, the spectrum at ~12 frames a second while there is sound to show */
+  int fade_pct = (int)(fade >> 10) * 100 / 32768, master = (int)(master_knob() >> 3);
+  if (fade_pct != drawn_fade || master != drawn_master) {
+    drawn_fade = fade_pct, drawn_master = master;
+    draw_status(play, fade_pct);
+  }
+  if (now - bars_at >= 80) {
+    bars_at = now;
+    update_bars(active);
+  }
+
+  /* save, but only in silence */
+  if (dirty && !play && fade == 0 && !active && now - changed_at > 2000) {
+    settings_save(&saved, sizeof saved);
+    dirty = 0;
+  }
+}

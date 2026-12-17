@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruscio per FM-1</title>
+<meta name="claude:search" content="Progetto di un firmware per il sintetizzatore tascabile M-VAVE FM-1 che genera e riproduce rumore bianco, rosa e marrone, con texture come pioggia, mare e vento, timer per dormire e modalità notte. Contiene un prototipo suonabile nel browser con lo schermo 240×240 simulato, i mockup delle schermate, lo schema del motore audio, l'architettura del firmware e una rassegna di strumenti per lo sviluppo con l'AI e per disegnare l'interfaccia. Somiglia a una macchina del rumore bianco o a un'app per dormire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1412;--bg2:#231a17;--ink:#f4ede8;--dim:#bcaaa1;--pink:#ff8fa6;--brown:#c27b57;--line:#3f322d;--case:#2f2826;--code:#120d0c}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0 0 .5em;color:var(--ink)}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:700}
+h3{font-size:20px;font-weight:600;line-height:1.25;margin-top:.2em}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--pink);text-underline-offset:2px}
+ul,ol{padding-left:1.2em;margin:0 0 1em}
+li{margin:.25em 0}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#2c221f;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);border-radius:12px;padding:16px 18px;margin:0;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#eadfd8}
+pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
+.scroll{overflow-x:auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:var(--bg2)}
+.wrap{max-width:1240px;margin:0 auto}
+.dim{color:var(--dim)}
+.small{font-size:14px;color:var(--dim)}
+.lead{font-size:18px}
+button,input{font:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:start}
+.hero .kick{font-size:15px;color:var(--dim);margin-bottom:10px}
+.rec{background:#2a1f1c;border-radius:12px;padding:16px 18px;margin:18px 0}
+.rec p{margin:0}
+.rec b{color:var(--pink)}
+.todo li{margin:.45em 0}
+
+/* device */
+.device{background:linear-gradient(170deg,#3a312e,#272120);border-radius:24px;padding:clamp(12px,2vw,20px);box-shadow:inset 0 1px 0 #5a4c47,0 30px 50px -28px #000}
+.dtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.bezel{background:#090706;border-radius:12px;padding:10px;box-shadow:inset 0 0 0 1px #000,inset 0 2px 10px #000}
+canvas.scr{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:3px;background:#0c0a09}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:50px;padding:6px 10px;background:#1d1817;border:1px solid #4a3d38;border-radius:9px;color:var(--ink);cursor:pointer;text-align:left}
+.btn:hover{background:#262020}
+.btn b{font:600 14px/1.1 "Inter Tight",Inter,sans-serif}
+.btn span{font-size:13px;line-height:1.2;color:var(--dim)}
+.btn i,.wk i,.bk i{position:absolute;width:7px;height:7px;border-radius:50%;background:#4b413e}
+.btn i{top:8px;right:8px}
+.btn.on i,.bk.on i{background:var(--pink);box-shadow:0 0 8px var(--pink)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 16px;margin-top:16px}
+.knobs label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--dim)}
+.knobs label b{color:var(--ink);font-weight:600;margin-right:4px}
+.knobs output{color:var(--ink);font-variant-numeric:tabular-nums}
+.knobs input{width:100%;height:30px;accent-color:var(--pink);margin:0}
+.kbwrap{overflow-x:auto;margin-top:14px;padding-bottom:2px}
+.kb{position:relative;display:flex;gap:3px;height:120px;min-width:540px}
+.wk{flex:1;position:relative;padding:0;border:0;border-radius:0 0 7px 7px;background:linear-gradient(#f2ece8,#d6ccc6);color:#2b211e;cursor:pointer}
+.wk i{top:auto;bottom:30px;left:50%;margin-left:-3.5px;background:#bfb4ae}
+.wk.on i{background:#e0375c;box-shadow:0 0 8px #ff6f8d}
+.wk.has i{background:#e9a6b4}
+.wk em{position:absolute;bottom:7px;left:0;right:0;text-align:center;font:600 13px "Inter Tight",sans-serif;font-style:normal}
+.bk{position:absolute;top:0;width:3.7%;height:60%;padding:0;border:0;border-radius:0 0 5px 5px;background:linear-gradient(#433a37,#1d1817);color:var(--ink);cursor:pointer;z-index:2}
+.bk i{top:8px;left:50%;margin-left:-3.5px}
+.bk em{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:600 13px "Inter Tight",sans-serif;font-style:normal}
+.legend{font-size:14px;color:var(--dim);margin:10px 0 0;max-width:none}
+.legend b{color:var(--ink);font-weight:600}
+
+nav.links{position:sticky;top:0;z-index:5;background:rgba(27,20,18,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.links .scroll{display:flex;gap:6px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);white-space:nowrap}
+nav.links a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:999px}
+nav.links a:hover{background:#2e2421}
+@media(max-width:900px){nav.links{position:static}}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px 36px;margin-top:24px}
+.cols h3{color:var(--pink)}
+.cols ul{margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin:28px 0}
+.fig b{display:block;font:700 clamp(34px,4vw,46px)/1 "Inter Tight",sans-serif;color:var(--pink);margin-bottom:8px}
+.fig p{margin:0;color:var(--dim)}
+.note{background:#2c201d;border-radius:12px;padding:16px 18px;margin:20px 0 0}
+.note p:last-child{margin:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
+@media(max-width:900px){.hero,.two,.dtop{grid-template-columns:minmax(0,1fr)}.bezel{max-width:420px}}
+
+figure{margin:24px 0}
+figcaption{font-size:14px;color:var(--dim);margin-top:10px;max-width:80ch}
+svg.dia{display:block;width:100%;min-width:680px;height:auto;color:var(--ink)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px;margin-top:24px}
+.gal figure{margin:0}
+.gal .bezel{padding:8px}
+
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 8px}
+.codehead h3{margin:0;font-size:18px}
+.copy{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid #5a4a44;background:#2a201d;color:var(--ink);cursor:pointer;font-size:14px}
+.copy:hover{background:#352926}
+
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin-top:26px}
+.tools ul{list-style:none;padding:0;margin:0}
+.tools li{padding:12px 0;border-top:1px solid var(--line);margin:0}
+.tools li a{font-weight:600}
+.tools li p{margin:4px 0 0;font-size:15px;color:var(--dim)}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:#1b1412;background:var(--pink);border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:1px}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px 24px;margin:24px 0 8px}
+.steps div{border-top:2px solid var(--line);padding-top:12px}
+.steps h3{font-size:18px;margin-bottom:6px}
+.steps p{font-size:15px;color:var(--dim);margin:0}
+
+.road{margin-top:20px}
+.road .r{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:6px 24px;padding:14px 0;border-top:1px solid var(--line)}
+.road h3{font-size:18px;margin:0}
+.road p{margin:0 0 8px;color:var(--dim);font-size:15px}
+.bar{height:10px;background:#2e2421;border-radius:99px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--pink);border-radius:99px}
+.bar+small{display:block;font-size:13px;color:var(--dim);margin-top:4px}
+@media(max-width:600px){.road .r{grid-template-columns:minmax(0,1fr)}}
+
+.risks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 36px;margin-top:20px}
+.risks h3{font-size:18px}
+.risks p{font-size:15px;color:var(--dim);margin:0}
+.src{columns:2 320px;column-gap:40px;font-size:15px;padding-left:1.1em}
+.src li{break-inside:avoid}
+footer{font-size:14px;color:var(--dim)}
+
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim);font-weight:400}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <p class="kick">Progetto di firmware per M-VAVE FM-1 · Fruscio è un nome di lavoro</p>
+   <h1>Fruscio: la FM-1 diventa una macchina del rumore</h1>
+   <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
+   <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
+   <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
+   <h3>Cosa fare adesso</h3>
+   <ol class="todo">
+    <li>Fai il backup completo della FM-1 e verifica di saper tornare al firmware ufficiale V15.</li>
+    <li>Installa Docker, clona foma, lancia <code>./fm1 dev</code> e apri Claude Code in quella cartella con il <a href="#ai">CLAUDE.md qui sotto</a>.</li>
+    <li>Prova il prototipo qui accanto e scegli le scene che vuoi davvero sul dispositivo.</li>
+   </ol>
+  </div>
+
+  <div class="device" id="device" aria-label="Prototipo suonabile del firmware">
+   <div class="dtop">
+    <div class="bezel"><canvas class="scr" id="scr" width="240" height="240" role="img" aria-label="Schermo 240×240 simulato"></canvas></div>
+    <div class="btns" id="btns"></div>
+   </div>
+   <div class="knobs" id="knobs">
+    <div><label for="k-c"><span><b>K1</b>Colore</span><output id="o-c"></output></label><input type="range" id="k-c" min="0" max="127"></div>
+    <div><label for="k-t"><span><b>K2</b>Tono</span><output id="o-t"></output></label><input type="range" id="k-t" min="0" max="127"></div>
+    <div><label for="k-w"><span><b>K3</b>Ampiezza</span><output id="o-w"></output></label><input type="range" id="k-w" min="0" max="127"></div>
+    <div><label for="k-m"><span><b>K4</b>Moto</span><output id="o-m"></output></label><input type="range" id="k-m" min="0" max="127"></div>
+    <div><label for="k-l"><span><b>FX</b>Texture</span><output id="o-l"></output></label><input type="range" id="k-l" min="0" max="100"></div>
+    <div><label for="k-vol"><span><b>MASTER</b>Volume</span><output id="o-vol"></output></label><input type="range" id="k-vol" min="0" max="127"></div>
+   </div>
+   <div class="kbwrap"><div class="kb" id="kb"></div></div>
+   <p class="legend" id="legend"></p>
+   <p class="legend">Premi PLAY. L'audio è generato nel browser con gli stessi algoritmi proposti per il firmware. Il pannello è semplificato e non in scala; i nomi dei comandi sono quelli della FM-1.</p>
+  </div>
+ </div>
+</header>
+
+<nav class="links" aria-label="Sezioni"><div class="scroll">
+ <a href="#concetto">Concetto</a><a href="#hardware">Hardware</a><a href="#audio">Motore audio</a><a href="#interfaccia">Interfaccia</a><a href="#architettura">Architettura</a><a href="#strumenti">Strumenti</a><a href="#ai">Lavorare con l'AI</a><a href="#tappe">Tappe</a><a href="#rischi">Rischi</a><a href="#fonti">Fonti</a>
+</div></nav>
+
+<section class="band alt" id="concetto"><div class="wrap">
+ <h2>Genera invece di registrare: in una notte il rumore non si ripete mai</h2>
+ <p>Un generatore xorshift32 produce 2<sup>32</sup>−1 campioni prima di ripetersi, cioè circa 27 ore a 44,1 kHz. Non occupa flash, e colore, tono e ampiezza cambiano in modo continuo. La riproduzione arriva da tre strade: il rumore generato dal vivo, che è la strada principale; i campioni dell'utente, caricati dal browser e suonati in loop con dissolvenza incrociata; e l'audio che arriva via Bluetooth o USB e la FM-1 fa suonare dall'altoparlante.</p>
+ <div class="cols">
+  <div><h3>Genera</h3><ul><li>Bianco, rosa, marrone e tutto quello che sta in mezzo (COLORE 0–127)</li><li>Stereo vero, con due generatori indipendenti</li><li>Cinque texture procedurali: pioggia, mare, vento, ventola, camino</li><li>Fino a quattro strati mixati</li></ul></div>
+  <div><h3>Modella</h3><ul><li>TONO: passa-basso da 200 Hz a 20 kHz</li><li>BASSI: passa-alto per togliere il rimbombo</li><li>AMPIEZZA: da mono a stereo largo</li><li>MOTO: onde lente e respiro; DERIVA (ARP): i parametri vagano piano</li></ul></div>
+  <div><h3>Accompagna il sonno</h3><ul><li>Timer 15, 30, 60, 90 minuti o infinito, con dissolvenza lunga</li><li>Modalità notte: schermo nero e LED spenti</li><li>All'accensione riparte con l'ultima scena</li><li>Volume massimo impostabile e blocco dei tasti</li></ul></div>
+  <div><h3>Si collega</h3><ul><li>Audio USB: per registrare o usare la FM-1 come generatore per misure</li><li>MIDI CC su tutti i parametri, via USB, Bluetooth o TRS</li><li>Musica via Bluetooth mixata al rumore</li><li>Rumore rosa di test a livello di riferimento (SCL)</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="hardware"><div class="wrap">
+ <h2>Quello che la FM-1 mette a disposizione</h2>
+ <p>Dati presi dagli header dello SDK ufficiale (<code>fm1.h</code>, <code>fm1_block.h</code>), dal reverse engineering della community e dalla scheda del produttore.</p>
+ <div class="figs">
+  <div class="fig"><b>240×240</b><p>Schermo TFT a colori da 1,54″ in RGB565, aggiornato a bande di 240×16 pixel via DMA</p></div>
+  <div class="fig"><b>44,1 kHz</b><p>Blocchi da 128 frame stereo (2,9 ms), campioni a 24 bit (Q23) verso un DAC I²S</p></div>
+  <div class="fig"><b>27 · 14 · 7</b><p>Tasti F3–G5 e pulsanti, tutti con LED; encoder senza fine; più il potenziometro MASTER</p></div>
+  <div class="fig"><b>2000 mAh</b><p>Batteria; circa 12 ore dichiarate dal produttore, non misurate da terzi</p></div>
+ </div>
+ <div class="two">
+  <ul>
+   <li><b>Chip:</b> JieLi AC791N (famiglia WL82), CPU pi32v2. Il compilatore è il clang 4.0.1 di JieLi: lo SDK ufficiale lo usa solo su Windows, la community anche su Linux e in Docker.</li>
+   <li><b>Uscite:</b> altoparlante interno (si spegne con le cuffie), cuffie, audio USB a 44,1 o 48 kHz. <b>Ingressi:</b> musica via Bluetooth e audio USB; nessun ingresso analogico collegato.</li>
+   <li><b>MIDI:</b> USB e Bluetooth LE in entrata e in uscita, TRS in entrata.</li>
+  </ul>
+  <ul>
+   <li><b>Flash utente:</b> una partizione propria, a settori da 4 KB. Scrivere zittisce brevemente l'audio, quindi si salva da fermi o in pausa, con record che hanno un CRC.</li>
+   <li><b>Schermo:</b> con le bande da 240×16 (7,5 KB l'una) non serve un framebuffer intero da 115 KB.</li>
+   <li><b>Controlli:</b> pulsanti FX, SCL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT−, OCT+; encoder SELECT, PRESETS, ALGORITHM e K1–K4.</li>
+  </ul>
+ </div>
+ <div class="note"><p><b>Attenzione alle varianti.</b> Le FM-1 vendute dall'autunno 2026 hanno un'altra flash (UC25HQ80) e un pannello diverso. Su queste i firmware non aggiornati non salvano oppure mostrano colori slavati. Parti da basi che le supportano: Dinghy 0.6.1 o successivo, Felucca 1.8.2 o successivo.</p></div>
+</div></section>
+
+<section class="band alt" id="audio"><div class="wrap">
+ <h2>Il motore audio in otto passaggi, tutti in virgola fissa</h2>
+ <figure>
+  <div class="scroll">
+  <svg class="dia" viewBox="0 0 940 300" role="img" aria-label="Catena del segnale: due generatori, colore, tono, strati, moto, ampiezza, volume e timer, limitatore, poi altoparlante e audio USB">
+   <defs>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8fa6"/></marker>
+   </defs>
+   <g fill="none" stroke="#ff8fa6" stroke-width="2" marker-end="url(#ap)">
+    <line x1="220" y1="53" x2="248" y2="53"/><line x1="450" y1="53" x2="478" y2="53"/><line x1="680" y1="53" x2="708" y2="53"/>
+    <path d="M810 86V108H120V128"/>
+    <line x1="220" y1="163" x2="248" y2="163"/><line x1="450" y1="163" x2="478" y2="163"/><line x1="680" y1="163" x2="708" y2="163"/>
+    <line x1="840" y1="196" x2="840" y2="234"/><path d="M780 196V214H580V234"/>
+   </g>
+   <g stroke="currentColor" stroke-opacity=".35" fill="currentColor" fill-opacity=".04">
+    <rect x="20" y="20" width="200" height="66" rx="10"/><rect x="250" y="20" width="200" height="66" rx="10"/><rect x="480" y="20" width="200" height="66" rx="10"/><rect x="710" y="20" width="200" height="66" rx="10"/>
+    <rect x="20" y="130" width="200" height="66" rx="10"/><rect x="250" y="130" width="200" height="66" rx="10"/><rect x="480" y="130" width="200" height="66" rx="10"/><rect x="710" y="130" width="200" height="66" rx="10"/>
+    <rect x="480" y="236" width="200" height="54" rx="10"/><rect x="710" y="236" width="200" height="54" rx="10"/>
+   </g>
+   <g fill="currentColor" font-family="Inter Tight, Inter, sans-serif">
+    <g font-size="15" font-weight="600">
+     <text x="36" y="48">Due generatori</text><text x="266" y="48">Colore</text><text x="496" y="48">Tono</text><text x="726" y="48">Strati</text>
+     <text x="36" y="158">Moto</text><text x="266" y="158">Ampiezza</text><text x="496" y="158">Volume e timer</text><text x="726" y="158">Limitatore</text>
+     <text x="496" y="260">Altoparlante, cuffie</text><text x="726" y="260">Audio USB</text>
+    </g>
+    <g font-size="13" fill-opacity=".72">
+     <text x="36" y="70">xorshift32, sinistra e destra</text><text x="266" y="70">bianco · rosa · marrone</text><text x="496" y="70">SVF passa-basso e alto</text><text x="726" y="70">+ pioggia, mare, vento…</text>
+     <text x="36" y="180">LFO lento e deriva</text><text x="266" y="180">mid/side, da mono a largo</text><text x="496" y="180">rampe, dissolvenza</text><text x="726" y="180">soft clip e DC blocker</text>
+     <text x="496" y="280">DAC I²S a 24 bit</text><text x="726" y="280">registrazione e misure</text>
+    </g>
+    <text x="465" y="103" font-size="13" fill-opacity=".72" text-anchor="middle">un blocco da 128 frame ogni 2,9 ms</text>
+   </g>
+  </svg>
+  </div>
+  <figcaption>Tutto il percorso in rosa gira nell'interrupt audio. Ogni parametro arriva con una rampa, così nessun cambio produce un click.</figcaption>
+ </figure>
+
+ <div class="two">
+  <div>
+   <h3>Le ricette dei colori</h3>
+   <table class="stack">
+    <thead><tr><th>Colore</th><th>Pendenza</th><th>Come si ottiene</th></tr></thead>
+    <tbody>
+     <tr><td>Bianco</td><td>0 dB/ottava</td><td>i numeri dello xorshift32, così come escono</td></tr>
+     <tr><td>Rosa</td><td>−3 dB/ottava</td><td>filtro di Paul Kellet a tre poli sul bianco</td></tr>
+     <tr><td>Marrone</td><td>−6 dB/ottava</td><td>integratore con perdita, con il polo a circa 14 Hz</td></tr>
+     <tr><td>Blu, viola</td><td>+3, +6 dB/ottava</td><td>differenza tra campioni del rosa e del bianco; utili per i test</td></tr>
+     <tr><td>Grigio</td><td>percepito piatto</td><td>bianco con l'inverso delle curve di uguale intensità (ISO 226); per una versione successiva</td></tr>
+    </tbody>
+   </table>
+   <p class="small" style="margin-top:12px">Il livello va normalizzato tra i colori, entro ±1 dB RMS, altrimenti passando al marrone il suono sembra crollare o esplodere.</p>
+  </div>
+  <div>
+   <h3>Le ricette delle texture</h3>
+   <ul>
+    <li><b>Pioggia:</b> rosa passa-alto (circa 280 Hz) più gocce: circa 45 al secondo, sinusoidi smorzate tra 1,8 e 7 kHz, lunghe 3–15 ms.</li>
+    <li><b>Mare:</b> marrone con un passa-basso che si apre sulla cresta; onde a coseno con periodo casuale tra 6 e 11 s.</li>
+    <li><b>Vento:</b> bianco in un passa-banda risonante, con frequenza che vaga tra 180 e 1100 Hz e livello che la segue.</li>
+    <li><b>Ventola:</b> marrone con un po' di rosa, ronzio a 92 Hz con la sua armonica, modulazione d'ampiezza a 23 Hz (le pale).</li>
+    <li><b>Camino:</b> brontolio marrone filtrato, crepitii di circa 5 ms (7 al secondo) e scoppi rari.</li>
+   </ul>
+   <p class="small">Sono parametri di partenza, da accordare a orecchio. Il prototipo qui sopra li usa così come sono.</p>
+  </div>
+ </div>
+
+ <div class="codehead"><h3>Il nucleo del generatore</h3><button class="copy" data-for="c-dsp">Copia</button></div>
+<pre><code id="c-dsp">/* src/dsp/noise.c — schizzo per foma: audio() somma in out, L R L R, ±32767.
+   Non ancora compilato né provato sulla FM-1. */
+#include &lt;stdint.h&gt;
+
+typedef struct { uint32_t s; int32_t b0, b1, b2, br; } noise_t;
+
+#define MUL15(a, b) ((int32_t)(((int64_t)(a) * (b)) &gt;&gt; 15))
+
+/* xorshift32: periodo 2^32-1 campioni, circa 27 ore a 44,1 kHz */
+static inline int32_t white16(noise_t *n) {
+    uint32_t x = n-&gt;s;
+    x ^= x &lt;&lt; 13; x ^= x &gt;&gt; 17; x ^= x &lt;&lt; 5;
+    n-&gt;s = x;
+    return (int32_t)x &gt;&gt; 16;                  /* -32768..32767, spettro piatto */
+}
+
+/* rosa, -3 dB/ottava: filtro "economy" di Paul Kellet in Q15 */
+static inline int32_t pink16(noise_t *n, int32_t w) {
+    n-&gt;b0 = MUL15(n-&gt;b0, 32691) + MUL15(w, 3246);
+    n-&gt;b1 = MUL15(n-&gt;b1, 31556) + MUL15(w, 9716);
+    n-&gt;b2 = MUL15(n-&gt;b2, 18678) + MUL15(w, 34495);
+    return (n-&gt;b0 + n-&gt;b1 + n-&gt;b2 + MUL15(w, 6056)) &gt;&gt; 2;
+}
+
+/* marrone, -6 dB/ottava sopra ~14 Hz: integratore che "perde" */
+static inline int32_t brown16(noise_t *n, int32_t w) {
+    n-&gt;br += (w &gt;&gt; 4) - (n-&gt;br &gt;&gt; 9);
+    return n-&gt;br &gt;&gt; 1;
+}
+
+/* COLORE 0..127: 0 bianco, 64 rosa, 127 marrone (come COLR in Felucca-Engines) */
+static inline int32_t colour(noise_t *n, int32_t c) {
+    int32_t w = white16(n), p = pink16(n, w), b = brown16(n, w);
+    return c &lt; 64 ? w + (((p - w) * c) &gt;&gt; 6)
+                  : p + MUL15((b - p) * (c - 64), 520);   /* 520/32768 ≈ 1/63 */
+}
+
+static noise_t nl = { 0x9E3779B9u }, nr = { 0x2545F491u };   /* due semi: stereo vero */
+static int32_t gain;                                        /* Q15, insegue il bersaglio */
+
+void audio(int32_t *out, uint32_t frames) {
+    const params_t *p = params_read();       /* copia stabile scritta da loop() */
+    for (uint32_t i = 0; i &lt; frames; i++) {
+        int32_t l = colour(&amp;nl, p-&gt;colour), r = colour(&amp;nr, p-&gt;colour);
+        int32_t m = (l + r) &gt;&gt; 1, s = MUL15((l - r) &gt;&gt; 1, p-&gt;width_q15);
+        gain += (p-&gt;gain_q15 - gain) &gt;&gt; 9;    /* rampa di circa 12 ms: niente click */
+        out[2 * i]     += soft_clip(MUL15(m + s, gain));
+        out[2 * i + 1] += soft_clip(MUL15(m - s, gain));
+    }
+}
+/* tono, texture, DC blocker e soft_clip() stanno in filters.c e textures.c */</code></pre>
+ <p class="small" style="margin-top:12px">Il costo è minimo: un blocco dura 2,9 ms, e generare rumore con qualche filtro pesa molto meno di un motore FM a sei operatori. La parte più costosa è lo spettro sullo schermo, una FFT a 256 punti 30 volte al secondo, che gira nel task di controllo e non nell'audio.</p>
+</div></section>
+
+<section class="band" id="interfaccia"><div class="wrap">
+ <h2>Sei schermate, e le quattro manopole sempre nello stesso posto</h2>
+ <div class="two">
+  <ul>
+   <li>Quattro schede in basso mostrano K1–K4, come in Felucca: il ruolo cambia da una schermata all'altra, il posto resta lo stesso.</li>
+   <li>Il colore del rumore è il colore dell'interfaccia, dal bianco al rosa al marrone: si capisce cosa suona anche da lontano.</li>
+   <li>Nome della scena e timer sono in caratteri grandi, leggibili a un braccio di distanza.</li>
+  </ul>
+  <ul>
+   <li>Di notte niente blu e niente bianco pieno. Lo schermo è nero, i LED spenti, e qualsiasi comando lo riaccende per 5 secondi.</li>
+   <li>Il font è Inter Tight (licenza OFL), rasterizzato durante la build. La palette RGB565 va provata sul pannello vero, per esempio con Mocky.</li>
+   <li>Si ridisegnano solo le zone cambiate: lo spettro a 30 fps, il resto quando cambia.</li>
+  </ul>
+ </div>
+ <div class="gal" id="gal"></div>
+
+ <h3 style="margin-top:36px">Mappa dei comandi</h3>
+ <div class="scroll">
+ <table class="stack">
+  <thead><tr><th>Comando</th><th>Funzione</th><th>Note</th></tr></thead>
+  <tbody>
+   <tr><td>MASTER</td><td>Volume</td><td>limitato dal volume massimo impostato in GLO</td></tr>
+   <tr><td>K1–K4</td><td>Parametri della schermata</td><td>le quattro schede in basso</td></tr>
+   <tr><td>SELECT</td><td>Scorre righe e opzioni</td><td>strati, impostazioni, durata del timer</td></tr>
+   <tr><td>PRESETS</td><td>Scena precedente o successiva</td><td>come i tasti bianchi</td></tr>
+   <tr><td>ALGORITHM</td><td>Strato attivo</td><td>nella schermata FX</td></tr>
+   <tr><td>Tasti bianchi (16)</td><td>Scene</td><td>OCT− banco di fabbrica, OCT+ banco utente</td></tr>
+   <tr><td>Tasti neri (11)</td><td>Timer 15·30·60·90·∞, colore B·R·M, volume −/+, notte</td><td>il LED acceso indica la scelta attiva</td></tr>
+   <tr><td>PLAY</td><td>Avvia o ferma</td><td>sempre con dissolvenza</td></tr>
+   <tr><td>HOME</td><td>Schermata principale</td><td>tenuto premuto: modalità notte</td></tr>
+   <tr><td>EDIT</td><td>Colore e curva dello spettro</td><td></td></tr>
+   <tr><td>FX</td><td>Strati e texture</td><td></td></tr>
+   <tr><td>LFO</td><td>Moto: onde, respiro</td><td></td></tr>
+   <tr><td>ENV</td><td>Dissolvenze in entrata e in uscita</td><td></td></tr>
+   <tr><td>SEQ</td><td>Timer</td><td></td></tr>
+   <tr><td>GLO</td><td>Impostazioni</td><td>volume massimo, ripresa, LED, MIDI, USB</td></tr>
+   <tr><td>SAVE</td><td>Salva la scena</td><td>poi si preme il tasto bianco di destinazione</td></tr>
+   <tr><td>ARP</td><td>Deriva lenta dei parametri</td><td>il suono evolve senza ripetersi</td></tr>
+   <tr><td>SCL</td><td>Rumore di test</td><td>rosa, mono, livello di riferimento</td></tr>
+   <tr><td>REC</td><td>Blocco dei tasti</td><td>tenuto 2 secondi, utile di notte e con i bambini</td></tr>
+  </tbody>
+ </table>
+ </div>
+</div></section>
+
+<section class="band alt" id="architettura"><div class="wrap">
+ <h2>Due contesti che non si toccano mai</h2>
+ <figure>
+  <div class="scroll">
+  <svg class="dia" viewBox="0 0 940 350" role="img" aria-label="Architettura: l'interrupt audio legge una copia dei parametri e scrive campioni per lo spettro; il task di controllo legge il pannello, aggiorna lo stato, disegna e salva in flash">
+   <defs>
+    <marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+    <marker id="ap2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8fa6"/></marker>
+   </defs>
+   <g font-family="Inter Tight, Inter, sans-serif" fill="currentColor">
+    <text x="20" y="26" font-size="15" font-weight="600" fill="#ff8fa6">Interrupt audio, ogni 2,9 ms</text>
+    <text x="20" y="250" font-size="15" font-weight="600">Task di controllo, il loop</text>
+   </g>
+   <g stroke="currentColor" stroke-opacity=".35" fill="currentColor" fill-opacity=".04">
+    <rect x="20" y="38" width="280" height="62" rx="10" stroke="#ff8fa6" stroke-opacity=".8"/><rect x="330" y="38" width="280" height="62" rx="10" stroke="#ff8fa6" stroke-opacity=".8"/><rect x="640" y="38" width="280" height="62" rx="10" stroke="#ff8fa6" stroke-opacity=".8"/>
+    <rect x="20" y="146" width="280" height="44" rx="22"/><rect x="640" y="146" width="280" height="44" rx="22"/>
+    <rect x="20" y="264" width="205" height="62" rx="10"/><rect x="255" y="264" width="205" height="62" rx="10"/><rect x="490" y="264" width="205" height="62" rx="10"/><rect x="725" y="264" width="195" height="62" rx="10"/>
+   </g>
+   <g fill="none" stroke="#ff8fa6" stroke-width="2" marker-end="url(#ap2)"><line x1="300" y1="69" x2="328" y2="69"/><line x1="610" y1="69" x2="638" y2="69"/></g>
+   <g fill="none" stroke="currentColor" stroke-opacity=".8" stroke-width="1.6" marker-end="url(#aw)">
+    <line x1="225" y1="295" x2="253" y2="295"/><line x1="460" y1="295" x2="488" y2="295"/><line x1="695" y1="295" x2="723" y2="295"/>
+    <path d="M357 264V168H302"/>
+    <line x1="160" y1="146" x2="160" y2="102"/>
+    <line x1="780" y1="100" x2="780" y2="144"/>
+    <path d="M640 168H592V262"/>
+   </g>
+   <g font-family="Inter Tight, Inter, sans-serif" fill="currentColor">
+    <g font-size="15" font-weight="600">
+     <text x="36" y="64">Legge i parametri</text><text x="346" y="64">Genera 128 frame</text><text x="656" y="64">Copia per lo spettro</text>
+     <text x="40" y="173">Parametri × 2 + indice</text><text x="660" y="173">Anello di campioni</text>
+     <text x="34" y="290">Pannello e MIDI</text><text x="269" y="290">Stato</text><text x="504" y="290">Disegno</text><text x="739" y="290">Flash</text>
+    </g>
+    <g font-size="13" fill-opacity=".72">
+     <text x="36" y="86">l'indice della copia attiva</text><text x="346" y="86">DSP in RAM, nessuna attesa</text><text x="656" y="86">campioni decimati, mono</text>
+     <text x="34" y="312">tasti, encoder, CC</text><text x="269" y="312">scena, timer, notte</text><text x="504" y="312">bande 240×16 in DMA</text><text x="739" y="312">CRC, due settori</text>
+     <text x="168" y="128">all'inizio del blocco</text>
+     <text x="366" y="226">scrive la copia libera,</text><text x="366" y="242">poi cambia l'indice</text>
+     <text x="600" y="226">FFT a 256 punti,</text><text x="600" y="242">30 volte al secondo</text>
+     <text x="470" y="140" text-anchor="middle" fill="#ff8fa6" fill-opacity="1">mai flash, disegno o allocazioni nell'interrupt</text>
+    </g>
+   </g>
+  </svg>
+  </div>
+  <figcaption>L'interrupt audio non aspetta nulla. Il task di controllo fa tutto il resto, e i due si parlano solo attraverso una copia doppia dei parametri e un anello di campioni.</figcaption>
+ </figure>
+ <div class="two">
+  <ul>
+   <li><b>Audio:</b> nello SDK ufficiale codice e tabelle stanno in RAM (<code>FM1_AUDIO_CODE</code>, <code>FM1_AUDIO_DATA</code>), perché durante le scritture in flash la cache si ferma.</li>
+   <li><b>Parametri:</b> il loop scrive la copia libera e poi cambia l'indice con una scrittura a 32 bit; l'audio legge l'indice una volta per blocco.</li>
+   <li><b>Salvataggi:</b> un record versionato con CRC, alternato tra due settori; si salva da fermi o dopo 5 secondi senza tocchi, mai durante il timer.</li>
+   <li><b>DSP portabile:</b> <code>dsp/</code> non include header di piattaforma, quindi lo stesso codice si compila per i test sul computer, per l'emulatore WebAssembly e per la FM-1.</li>
+  </ul>
+  <div>
+   <div class="codehead" style="margin-top:0"><h3>Struttura del progetto</h3><button class="copy" data-for="c-tree">Copia</button></div>
+<pre><code id="c-tree">fruscio/
+├─ CLAUDE.md             regole per l'agente
+├─ firmware.json         nome, versione, opzioni (foma)
+├─ src/
+│  ├─ main.c             setup, loop, audio: solo collegamenti
+│  ├─ dsp/noise.c        generatori e COLORE
+│  ├─ dsp/filters.c      SVF, one-pole, DC blocker, limitatore
+│  ├─ dsp/textures.c     pioggia, mare, vento, ventola, camino
+│  ├─ dsp/mixer.c        strati, ampiezza, rampe, timer
+│  ├─ app/scenes.c       scene di fabbrica e utente
+│  ├─ app/controls.c     tasti, encoder, LED → azioni
+│  ├─ app/store.c        impostazioni in flash (CRC, A/B)
+│  └─ ui/                home, mix, colore, timer, glo, notte
+├─ tools/                font e icone → array C (Pillow)
+└─ tests/
+   ├─ spectrum_test.c    pendenze, DC, clip, RMS
+   ├─ golden/*.png       screenshot attesi
+   └─ test_ui.py         fm1-playwright: tasti, encoder</code></pre>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="strumenti"><div class="wrap">
+ <h2>Gli strumenti, scelti perché un agente possa lavorare senza hardware</h2>
+ <p>Con l'emulatore, i test sul computer e gli screenshot automatici, l'agente scrive, prova e corregge da solo. Tu entri in gioco per ascoltare e per il collaudo sulla FM-1 vera.</p>
+ <div class="tools">
+  <div>
+   <h3>Sviluppo con l'AI</h3>
+   <ul>
+    <li><a href="https://claude.com/claude-code">Claude Code</a><span class="tag">consigliato</span><p>Agente nel terminale: legge SDK e repository, scrive il C, lancia la build in Docker, i test e l'emulatore, guarda gli screenshot. Con un CLAUDE.md di regole hardware lavora a lungo da solo.</p></li>
+    <li><a href="https://github.com/maxfridbe/mvave-fm1">mvave-fm1</a><span class="tag">consigliato</span><p>Skill di Claude Code dedicate alla FM-1: backup, flash, recupero, API hardware, mappa della memoria, regole del chip. Include un container podman per la build.</p></li>
+    <li><a href="https://github.com/DimmKirr/fm1-playwright">fm1-playwright</a> e <a href="https://github.com/DimmKirr/setup-fm1-emulator">setup-fm1-emulator</a><p>L'agente gira encoder, preme tasti, cattura screenshot e GIF dall'emulatore. Funziona anche su GitHub Actions.</p></li>
+    <li><a href="https://github.com/microsoft/playwright-mcp">Playwright MCP</a> o <a href="https://github.com/ChromeDevTools/chrome-devtools-mcp">Chrome DevTools MCP</a><p>Fanno guidare all'agente l'emulatore nel browser e leggere la console.</p></li>
+    <li><a href="https://embedder.com/">Embedder</a><p>Piattaforma AI dedicata al firmware, con test sull'hardware e documentazione del chip. È pensata per i microcontrollori più diffusi: il supporto al JieLi va verificato.</p></li>
+    <li>Cursor, GitHub Copilot, Codex<p>Alternative generaliste. Vanno bene per il C, ma il ciclo build, emulatore e screenshot va montato a mano.</p></li>
+    <li>Python (numpy, scipy), <a href="https://www.roomeqwizard.com/">REW</a>, <a href="https://www.audacityteam.org/">Audacity</a><p>Misurano lo spettro dell'uscita, anche dalla FM-1 vera via audio USB, e diventano test che l'agente esegue.</p></li>
+   </ul>
+  </div>
+  <div>
+   <h3>Basi, SDK ed emulatori</h3>
+   <ul>
+    <li><a href="https://github.com/konsumer/foma">foma</a><span class="tag">per iniziare</span><p>Un file C e solo Docker. L'emulatore WebAssembly si ricarica a ogni salvataggio, e dalla stessa pagina si installa e si recupera la FM-1. GPL-3.0.</p></li>
+    <li><a href="https://github.com/charlesvestal/fm1-base">fm1-base</a><span class="tag">per la release</span><p>Piattaforma su felucca-bsp con simulatore sul computer, emulatore nel browser, build e installer. È MPL-2.0, quindi la tua app può avere la licenza che preferisci.</p></li>
+    <li><a href="https://github.com/zvenson/dinghy">Dinghy</a><p>La base più piccola e collaudata: aggiornamenti, rescue USB, MIDI, audio USB, schermo e flash. Supporta le FM-1 più recenti. GPL-3.0.</p></li>
+    <li><a href="https://github.com/m-vave/fm1_open">FM1 Open</a> e <a href="https://open.m-vave.com/fm1-workbench">Workbench</a><p>La strada ufficiale M-VAVE: sorgenti, SDK binario e banco di lavoro nel browser. Toolchain JieLi 2.5.3 solo per Windows; licenza GPLv3 con eccezione di linking.</p></li>
+    <li><a href="https://github.com/hugelton/Felucca-Engines">Felucca-Engines</a><p>Il motore NOISE in C99 a virgola fissa: xorshift, colore dal bianco al marrone, SVF, crepitii. Licenza MIT, ottimo riferimento.</p></li>
+    <li><a href="https://github.com/joakimeriksson/fm1-emu">fm1-emu</a><p>Emulatore della FM-1 nel browser, nativo o come plugin AU/VST3. Esegue i file .fwsc senza modifiche.</p></li>
+    <li><a href="https://github.com/cicloid/awesome-fm-1">awesome-fm-1</a> e <a href="https://github.com/AL-255/FM-1-RE">FM-1-RE</a><p>Elenco curato di firmware e strumenti; analisi del firmware originale (memoria, DAC, protocollo di aggiornamento).</p></li>
+   </ul>
+  </div>
+  <div>
+   <h3>Display e interfaccia</h3>
+   <ul>
+    <li><a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a><span class="tag">consigliato</span><p>Editor visuale degli stati della FM-1: LED di tasti e pulsanti, ruolo delle manopole, mockup fedeli dello schermo 240×240. Esporta in PNG e in un JSON pensato anche per gli LLM.</p></li>
+    <li><a href="https://www.figma.com/">Figma</a> o <a href="https://penpot.app/">Penpot</a><p>Per l'alta fedeltà: frame da 240×240, componenti per le schede manopola, palette. Con il server MCP di Figma, Claude Code legge i frame direttamente.</p></li>
+    <li><a href="https://lopaka.app/">Lopaka</a><p>Editor grafico per display embedded con tela ST7789 240×240 e colori RGB565. Esporta codice Adafruit GFX, TFT_eSPI o LVGL, che l'agente traduce nelle chiamate della FM-1.</p></li>
+    <li><a href="https://lvgl.io/">LVGL</a> con <a href="https://squareline.io/">SquareLine Studio</a> o <a href="https://github.com/eez-open/studio">EEZ Studio</a><p>Utili se servono widget veri. Il driver è semplice (bande 240×16 verso <code>fm1_screen_submit</code>), ma per sei schermate porta più peso che aiuto.</p></li>
+    <li><a href="https://www.aseprite.org/">Aseprite</a> o <a href="https://www.piskelapp.com/">Piskel</a><p>Icone in pixel art a 16×16 e 24×24.</p></li>
+    <li><a href="https://python-pillow.org/">Pillow</a> e fontTools<p>Rasterizzano font e icone in array C durante la build, come fa Felucca.</p></li>
+    <li><a href="https://github.com/charlesvestal/fm1-mocky">Mocky</a><p>Manda immagini dal browser allo schermo vero: prima di scrivere codice controlli colori e leggibilità sul pannello reale.</p></li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band alt" id="ai"><div class="wrap">
+ <h2>Il ciclo di lavoro con l'agente: test prima, screenshot dopo, la FM-1 alla fine</h2>
+ <div class="steps">
+  <div><h3>Specifica</h3><p>Un CLAUDE.md con hardware, regole d'oro e cosa vuol dire "fatto".</p></div>
+  <div><h3>Test prima</h3><p>L'agente scrive test che misurano lo spettro: pendenze, DC, clip, RMS.</p></div>
+  <div><h3>DSP</h3><p>Codice in <code>dsp/</code> finché i test passano, sul computer, in pochi secondi.</p></div>
+  <div><h3>Interfaccia</h3><p>Mockup in JSON dal Designer, codice di disegno, screenshot confrontati con il mockup.</p></div>
+  <div><h3>Ascolto</h3><p>Emulatore nel browser; poi audio USB dalla FM-1 vera, misurato con REW.</p></div>
+  <div><h3>Dispositivo</h3><p>Installazione dal browser; tu provi tasti, LED, batteria e una notte intera.</p></div>
+ </div>
+ <p class="small">L'agente non può toccare la tua FM-1: installazione e collaudo sul dispositivo restano a te.</p>
+
+ <div class="two">
+  <div>
+   <div class="codehead"><h3>CLAUDE.md di partenza</h3><button class="copy" data-for="c-claude">Copia</button></div>
+<pre><code id="c-claude"># Fruscio: firmware rumore per M-VAVE FM-1
+
+Macchina del rumore: bianco/rosa/marrone generati dal vivo,
+texture procedurali, timer con dissolvenza, modalità notte.
+Base: foma (poi fm1-base).
+
+## Hardware
+- Audio 44 100 Hz, blocchi da 128 frame stereo.
+  In foma audio() somma in out: L R L R, ±32767.
+- Schermo 240×240 RGB565; ridisegna solo le zone cambiate.
+- 27 tasti F3–G5 e 14 pulsanti, tutti con LED;
+  7 encoder senza fine; potenziometro MASTER.
+
+## Regole d'oro
+- In audio(): niente allocazioni, flash, disegno, print,
+  attese, divisioni, float lento.
+- DSP solo in src/dsp/, C99 in virgola fissa,
+  senza header di piattaforma.
+- Parametri da loop() ad audio(): doppio buffer + indice.
+  Ogni cambio passa per una rampa.
+- Flash solo da loop(): record versionati con CRC su due
+  settori, mai mentre il timer è attivo.
+- Non toccare updater, bootloader o rescue.
+  Non flashare mai: lo fa l'umano.
+
+## Verifiche, dopo ogni modifica
+- tests/run.sh: pendenze tra 100 Hz e 10 kHz
+  (bianco 0, rosa −3, marrone −6 dB/ottava, ±0,5),
+  DC sotto −60 dBFS, nessun clip in 10 minuti,
+  RMS dei colori entro ±1 dB.
+- Screenshot di ogni schermata in build/ui/,
+  confrontati con tests/golden/.
+
+## Fatto vuol dire
+Test verdi, screenshot controllati,
+10 minuti di emulatore senza underrun.</code></pre>
+  </div>
+  <div>
+   <div class="codehead"><h3>Il primo prompt</h3><button class="copy" data-for="c-prompt">Copia</button></div>
+<pre><code id="c-prompt">Leggi CLAUDE.md e platform/fm1.h.
+Primo traguardo: il rumore suona.
+
+1. Scrivi tests/spectrum_test.c: genera 2^18 campioni
+   di bianco, rosa e marrone, stima la pendenza con una
+   FFT mediata (Welch) e verifica le tolleranze.
+2. Implementa src/dsp/noise.c (xorshift32, Kellet,
+   integratore con perdita, COLORE 0–127) finché
+   i test passano.
+3. In main.c: K1 = COLORE, PLAY = avvia/ferma con rampa
+   di 2 s, MASTER = volume (se la piattaforma lo espone,
+   altrimenti K4). Sullo schermo: nome del colore grande
+   e 24 barre di spettro.
+4. Avvia ./fm1 dev, fai uno screenshot della schermata
+   e mostrami l'esito dei test.
+
+Non flashare nulla.</code></pre>
+   <p class="small" style="margin-top:12px">Per l'interfaccia: chiedi all'agente di scrivere il JSON delle sei schermate per MvaveFM1-Designer. Lo apri, lo correggi a mano e glielo restituisci come riferimento per il codice di disegno.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="tappe"><div class="wrap">
+ <h2>Sei tappe, dal primo fruscio alla release</h2>
+ <div class="road" id="road"></div>
+ <p class="small" style="margin-top:14px">Stime indicative per una persona nel tempo libero, con l'agente che scrive la maggior parte del codice.</p>
+</div></section>
+
+<section class="band alt" id="rischi"><div class="wrap">
+ <h2>Cosa può andare storto, e come evitarlo</h2>
+ <div class="risks">
+  <div><h3>Un aggiornamento interrotto</h3><p>Fai il backup completo prima di tutto. Tieni a portata <a href="https://github.com/kurogedelic/FM-1-transporter">FM-1 Transporter</a> o <a href="https://github.com/Quixotic7/MvaveFM1Unbricker">MvaveFM1Unbricker</a> e non scollegare mai durante la scrittura.</p></div>
+  <div><h3>Due versioni dell'hardware</h3><p>Flash UC25HQ80 e pannello nuovo sulle unità recenti: usa basi aggiornate e prova su entrambe, nell'emulatore o con l'aiuto della community.</p></div>
+  <div><h3>Licenze</h3><p>Con foma o Dinghy il firmware è GPL-3.0; con fm1-base (MPL-2.0) scegli tu. Lo SDK ufficiale è GPLv3 con eccezione e un motore binario valido solo per la FM-1. Se usi il NOISE di Felucca (MIT), conserva l'avviso.</p></div>
+  <div><h3>Udito e sonno</h3><p>Volume massimo impostabile, partenza bassa e dissolvenza in entrata. Per i neonati i pediatri raccomandano volume basso e apparecchio lontano dalla culla.</p></div>
+  <div><h3>Una notte in carica</h3><p>A schermo spento la batteria dovrebbe bastare per una notte. Se lasci la FM-1 in carica, usa un alimentatore affidabile e una superficie libera.</p></div>
+  <div><h3>Nome e grafica</h3><p>Usa nome e grafica tuoi, senza il logo M-VAVE nel firmware o nella pagina di installazione; "per FM-1" nella descrizione basta.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="fonti"><div class="wrap">
+ <h2>Fonti</h2>
+ <ul class="src">
+  <li><a href="https://github.com/m-vave/fm1_open">m-vave/fm1_open</a>: SDK ufficiale, header <code>fm1.h</code> e <code>fm1_block.h</code></li>
+  <li><a href="https://open.m-vave.com/fm1-workbench">FM1 Workbench</a></li>
+  <li><a href="https://www.synthtopia.com/content/2026/10/20/m-vave-officially-opens-fm-1-firmware-to-developers-with-new-workbench-sdk/">Synthtopia: M-VAVE apre il firmware della FM-1</a></li>
+  <li><a href="https://synthanatomy.com/2026/10/m-vave-fm-1-open-the-green-light-for-custom-firmware-and-community-hacks.html">Synth Anatomy: FM-1 Open</a></li>
+  <li><a href="https://www.attackmagazine.com/features/long-read/not-afraid-to-brick-how-serum-ended-up-running-on-a-cheap-chinese-synth/">Attack Magazine: come Serum è finito sulla FM-1</a></li>
+  <li><a href="https://learn.adafruit.com/fm-1-firmware-flasher">Adafruit: FM-1 Firmware Flasher</a></li>
+  <li><a href="https://github.com/hugelton/Felucca">Felucca</a> e la sua <a href="https://github.com/hugelton/Felucca/blob/main/BUILDING.md">guida alla build</a></li>
+  <li><a href="https://github.com/hugelton/Felucca-Engines">Felucca-Engines</a>: motore NOISE</li>
+  <li><a href="https://github.com/cicloid/awesome-fm-1">awesome-fm-1</a> e <a href="https://github.com/genkigenki/fm1-custom-fw">fm1-custom-fw</a></li>
+  <li><a href="https://thefirmwarehub.com/">The Firmware Hub</a></li>
+  <li><a href="https://github.com/AL-255/FM-1-RE">FM-1-RE</a>: mappa hardware e uscita audio</li>
+  <li><a href="https://github.com/konsumer/foma">foma</a>, <a href="https://github.com/zvenson/dinghy">Dinghy</a>, <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a></li>
+  <li><a href="https://github.com/maxfridbe/mvave-fm1">mvave-fm1</a>: skill per Claude Code</li>
+  <li><a href="https://github.com/Quixotic7/MvaveFM1-Designer">MvaveFM1-Designer</a></li>
+  <li><a href="https://github.com/DimmKirr/fm1-playwright">fm1-playwright</a> e <a href="https://github.com/joakimeriksson/fm1-emu">fm1-emu</a></li>
+  <li><a href="https://www.cuvave.com/product?id=fm-1">Scheda prodotto FM-1</a>, <a href="https://matthewess.com/m-vave-fm-1-review/">recensione di Matthew Ess</a>, <a href="https://digital-mixing.com/en/news/17401-m-vave-fm-1-a-pocket-fm-synth-that-drops-a-dx-7-engine-into-your-bag-for-under-80-16-07-2026/">Digital Mixing</a></li>
+  <li><a href="https://embedder.com/">Embedder</a> e la <a href="https://www.electronicdesign.com/technologies/embedded/machine-learning/article/55425615/electronic-design-ai-tools-for-electrical-electronics-engineering">rassegna di Electronic Design sugli strumenti AI</a></li>
+  <li><a href="https://arxiv.org/pdf/2611.21845">EmbedGym</a>: ricerca su agenti che sviluppano firmware senza hardware</li>
+  <li><a href="https://lopaka.app/">Lopaka</a>, <a href="https://lvgl.io/">LVGL</a>, <a href="https://squareline.io/">SquareLine Studio</a></li>
+ </ul>
+</div></section>
+
+<footer class="band alt"><div class="wrap"><p>Documento di progetto, dicembre 2026. Prima di iniziare controlla versioni e licenze sui repository: nella community FM-1 cambiano ogni settimana.</p></div></footer>
+
+<script>
+{
+const SC={bg:'#0c0a09',ink:'#efe7e2',dim:'#8d7f78',line:'#2b2321',card:'#171211',sel:'#261d1b',pink:'#ff8fa6',night:'#4a1c18'};
+const COLS=[[244,241,238],[255,143,166],[192,122,86]];
+const TEX={rain:'PIOGGIA',sea:'MARE',wind:'VENTO',fan:'VENTOLA',fire:'CAMINO'};
+const FACTORY=[
+ ['Bianco',0,127,127,0,null,0],['Rosa',64,127,110,0,null,0],['Marrone',127,110,100,8,null,0],['Marrone profondo',127,45,90,12,null,0],
+ ['Radio fuori sintonia',8,80,30,0,null,0],['Rosa caldo',84,88,120,10,null,0],['Pioggia sottile',70,105,120,10,'rain',.55],['Temporale lontano',122,70,110,35,'rain',.7],
+ ['Mare calmo',108,82,127,70,'sea',.65],['Risacca',90,100,127,95,'sea',.8],['Vento',96,72,127,45,'wind',.6],['Bufera',80,95,127,90,'wind',.85],
+ ['Ventola',92,92,40,0,'fan',.55],["Cabina d'aereo",116,58,60,5,'fan',.35],['Camino',120,74,90,15,'fire',.6],['Brace',127,55,80,10,'fire',.35]
+].map(([n,c,t,w,m,x,l])=>({n,c,t,w,m,x,l}));
+const BLACK_AT=[0,1,2,4,5,7,8,9,11,12,14];
+const BLACK=[['15','Timer 15 minuti'],['30','Timer 30 minuti'],['60','Timer 60 minuti'],['90','Timer 90 minuti'],['∞','Senza timer'],['B','Colore bianco'],['R','Colore rosa'],['M','Colore marrone'],['−','Volume giù'],['+','Volume su'],['☾','Modalità notte']];
+const BTN=[['PLAY','avvia'],['HOME','home'],['EDIT','colore'],['FX','strati'],['LFO','moto'],['ENV','fade'],['SEQ','timer'],['GLO','opzioni'],['SAVE','salva'],['ARP','deriva'],['SCL','test'],['REC','blocco'],['OCT−','fabbrica'],['OCT+','utente']];
+const KEEP=['bank','scene','c','t','w','m','x','l','vol','timer','drift'];
+const S={bank:0,scene:6,c:70,t:105,w:120,m:10,x:'rain',l:.55,vol:70,timer:30,drift:false,screen:'home',playing:false,endsAt:null,dirty:false,lock:false,saveArm:false,custom:''};
+const user=Array(16).fill(null);
+const T={text:'',until:0};
+const NB=24, FB=[...Array(NB+1)].map((_,i)=>35*Math.pow(16000/35,i/NB));
+const bars=new Float32Array(NB).fill(.4);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let A=null;
+
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function noiseRGB(c){const f2=c/127*2,i=f2<1?0:1,f=f2<1?f2:f2-1,a=COLS[i],b=COLS[i+1];return 'rgb('+a.map((v,k)=>Math.round(lerp(v,b[k],f))).join(',')+')';}
+function colourName(c){return c<=20?'BIANCO':c<=44?'BIANCO › ROSA':c<=84?'ROSA':c<=107?'ROSA › MARRONE':'MARRONE';}
+function slope(c){return c<64?-3*c/64:-3-3*(c-64)/63;}
+function fmtSlope(s){return (s<0?'−':'')+Math.abs(s).toFixed(1).replace('.',',')+' dB/ott';}
+function toneHz(t){return 200*Math.pow(100,t/127);}
+function fmtHz(f){return f>=1000?(f/1000).toFixed(f<10000?1:0).replace('.',',')+'k':String(Math.round(f));}
+function fmtT(s){s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?h+':'+p(m)+':'+p(x):p(m)+':'+p(x);}
+function fadeFor(min){return Math.min(600,min*60/3);}
+function theoryP(f,c,t){return slope(c)*Math.log2(f/1000)-10*Math.log10(1+Math.pow(f/toneHz(t),4))+10*Math.log10(1+Math.pow(1000/toneHz(t),4));}
+function rng(seed){let s=seed|0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return s/2147483648;};}
+
+function toast(text,ms){T.text=text;T.until=Date.now()+(ms||2200);}
+function sceneName(){if(S.scene<0)return S.custom;const sc=S.bank?user[S.scene]:FACTORY[S.scene];return (sc?sc.n:'Scena')+(S.dirty?'*':'');}
+function remaining(){if(!S.timer)return null;if(S.playing&&S.endsAt)return Math.max(0,(S.endsAt-Date.now())/1000);return S.timer*60;}
+
+/* ---------- screen drawing (240x240, like the device) ---------- */
+function txt(g,s,x,y,size,col,w,align){g.font=(w||600)+' '+size+'px "Inter Tight", Inter, sans-serif';g.fillStyle=col;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);}
+function rr(g,x,y,w,h,r,col){g.fillStyle=col;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill();}
+function fit(g,s,size,max){g.font='600 '+size+'px "Inter Tight", Inter, sans-serif';if(g.measureText(s).width<=max)return s;while(s.length>1&&g.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…';}
+function header(g,st,title){
+ txt(g,fit(g,title,13,178),10,20,13,SC.ink);
+ if(st.playing){g.fillStyle=SC.pink;g.beginPath();g.moveTo(198,10);g.lineTo(207,15);g.lineTo(198,20);g.fill();}
+ else{g.fillStyle=SC.dim;g.fillRect(198,10,3,10);g.fillRect(203,10,3,10);}
+ g.strokeStyle=SC.dim;g.lineWidth=1;g.strokeRect(213.5,9.5,19,10);g.fillStyle=SC.dim;g.fillRect(233,12,2,5);g.fillStyle=SC.ink;g.fillRect(215,11,Math.round(16*st.batt),7);
+ if(st.lock){g.fillStyle=SC.pink;g.fillRect(186,13,7,7);g.strokeStyle=SC.pink;g.beginPath();g.arc(189.5,13,2.5,Math.PI,0);g.stroke();}
+ g.fillStyle=SC.line;g.fillRect(0,28,240,1);
+}
+function cards(g,items){items.forEach(([lab,val,fr],i)=>{const x=4+i*59;rr(g,x,192,55,44,6,SC.card);txt(g,lab,x+6,206,10,SC.dim,500);txt(g,val,x+6,224,14,SC.ink);g.fillStyle=SC.line;g.fillRect(x+6,229,43,3);g.fillStyle=SC.pink;g.fillRect(x+6,229,Math.round(43*clamp(fr,0,1)),3);});}
+function knobCards(st){return [['COLORE',String(st.c),st.c/127],['TONO',fmtHz(toneHz(st.t)),st.t/127],['AMPIEZZA',Math.round(st.w/127*100)+'%',st.w/127],['MOTO',Math.round(st.m/127*100)+'%',st.m/127]];}
+const SCREENS={
+ home(g,st){
+  header(g,st,st.name);
+  g.fillStyle=noiseRGB(st.c);g.fillRect(10,37,10,10);
+  txt(g,colourName(st.c),26,46,11,SC.ink);txt(g,fmtSlope(slope(st.c)),230,46,11,SC.dim,500,'right');
+  const bw=220/NB,col=noiseRGB(st.c);g.globalAlpha=st.playing?1:.45;g.fillStyle=col;
+  for(let i=0;i<NB;i++){const h=Math.max(2,Math.round(st.bars[i]*88));g.fillRect(Math.round(10+i*bw),148-h,Math.max(1,Math.round(bw-2)),h);}
+  g.globalAlpha=1;g.fillStyle=SC.line;g.fillRect(10,150,220,1);
+  txt(g,'TIMER',10,164,10,SC.dim,500);
+  txt(g,st.rem==null?'∞':fmtT(st.rem),10,186,22,SC.ink);
+  txt(g,st.x?'+ '+TEX[st.x]+' '+Math.round(st.l*100)+'%':'solo rumore',230,164,11,st.x?SC.pink:SC.dim,500,'right');
+  txt(g,'vol '+Math.round(st.vol/127*100)+'%',230,184,11,SC.dim,500,'right');
+  cards(g,knobCards(st));
+ },
+ mix(g,st){
+  header(g,st,'Strati');
+  const rows=[['BASE',colourName(st.c),1,true,noiseRGB(st.c)],[st.x?TEX[st.x]:'TEXTURE',st.x?Math.round(st.l*100)+'%':'spenta',st.x?st.l:0,!!st.x,SC.pink],['CAMPIONE','vuoto',0,false,SC.pink],['MUSICA BT','non collegata',0,false,SC.pink]];
+  rows.forEach(([n,v,f,on,c],i)=>{const y=34+i*38;if(i===(st.x?1:0))rr(g,6,y,228,34,6,SC.sel);
+   txt(g,n,14,y+14,11,on?SC.ink:SC.dim);txt(g,v,226,y+14,11,on?SC.ink:SC.dim,500,'right');
+   g.fillStyle=SC.line;g.fillRect(14,y+22,212,4);g.fillStyle=c;g.fillRect(14,y+22,Math.round(212*f),4);});
+  cards(g,[['LIVELLO',st.x?Math.round(st.l*100)+'%':'—',st.x?st.l:0],['COLORE',String(st.c),st.c/127],['TONO',fmtHz(toneHz(st.t)),st.t/127],['STRATO',(st.x?2:1)+'/4',(st.x?2:1)/4]]);
+ },
+ colour(g,st){
+  header(g,st,'Colore');
+  const X0=34,X1=230,Y0=40,Y1=148,top=10,bot=-40,fx=f=>X0+(X1-X0)*Math.log(f/20)/Math.log(1000),fy=d=>Y0+(Y1-Y0)*(top-d)/(top-bot);
+  g.strokeStyle=SC.line;g.lineWidth=1;
+  for(let d=10;d>=-40;d-=10){const y=Math.round(fy(d))+.5;g.beginPath();g.moveTo(X0,y);g.lineTo(X1,y);g.stroke();}
+  [100,1000,10000].forEach(f=>{const x=Math.round(fx(f))+.5;g.beginPath();g.moveTo(x,Y0);g.lineTo(x,Y1);g.stroke();txt(g,f>=1000?f/1000+'k':String(f),x,Y1+12,10,SC.dim,500,'center');});
+  txt(g,'0',X0-5,fy(0)+4,10,SC.dim,500,'right');txt(g,'−30',X0-5,fy(-30)+4,10,SC.dim,500,'right');
+  g.save();g.beginPath();g.rect(X0,Y0,X1-X0,Y1-Y0);g.clip();
+  g.strokeStyle=noiseRGB(st.c);g.lineWidth=2;g.beginPath();
+  for(let i=0;i<=110;i++){const f=20*Math.pow(1000,i/110),x=fx(f),y=fy(theoryP(f,st.c,st.t));i?g.lineTo(x,y):g.moveTo(x,y);}
+  g.stroke();g.restore();
+  txt(g,colourName(st.c),10,184,15,SC.ink);txt(g,fmtSlope(slope(st.c)),230,184,12,SC.pink,600,'right');
+  cards(g,[['COLORE',String(st.c),st.c/127],['TONO',fmtHz(toneHz(st.t)),st.t/127],['BASSI','22 Hz',.1],['AMPIEZZA',Math.round(st.w/127*100)+'%',st.w/127]]);
+ },
+ timer(g,st){
+  header(g,st,'Timer');
+  const cx=120,cy=104,R=56,fr=st.timer?clamp(st.rem/(st.timer*60),0,1):1;
+  g.lineWidth=8;g.strokeStyle=SC.line;g.beginPath();g.arc(cx,cy,R,0,2*Math.PI);g.stroke();
+  g.strokeStyle=SC.pink;g.beginPath();g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+2*Math.PI*fr);g.stroke();
+  txt(g,st.timer?fmtT(st.rem):'∞',cx,cy+8,24,SC.ink,600,'center');
+  txt(g,st.timer?'dissolvenza '+Math.round(fadeFor(st.timer)/60)+' min':'suona fino a STOP',cx,cy+26,10,SC.dim,500,'center');
+  [15,30,60,90,0].forEach((m,i)=>{const x=8+i*45,on=m===st.timer;rr(g,x,186,42,30,6,on?SC.pink:SC.card);txt(g,m?String(m):'∞',x+21,206,13,on?SC.bg:SC.ink,600,'center');});
+  txt(g,'minuti · tasti neri o SELECT',120,232,10,SC.dim,500,'center');
+ },
+ glo(g,st){
+  header(g,st,'Impostazioni');
+  [['Volume massimo','70%'],["All'accensione",'riprendi'],['Dissolvenza in','20 s'],['LED di notte','spenti'],['Blocco tasti','REC tenuto'],['MIDI','canale 1'],['Audio USB','attivo']].forEach(([a,b],i)=>{const y=34+i*24;if(!i)rr(g,6,y,228,22,5,SC.sel);txt(g,a,14,y+15,12,SC.ink,500);txt(g,b,226,y+15,12,i?SC.dim:SC.pink,500,'right');});
+  txt(g,'batteria '+Math.round(st.batt*100)+'% · Fruscio 0.1',120,226,10,SC.dim,500,'center');
+ },
+ night(g,st){g.fillStyle='#000';g.fillRect(0,0,240,240);txt(g,(st.playing?'▸ ':'')+(st.rem==null?'∞':fmtT(st.rem)),120,226,11,SC.night,600,'center');}
+};
+function draw(g,st){g.fillStyle=SC.bg;g.fillRect(0,0,240,240);SCREENS[st.screen](g,st);
+ if(st.toast&&st.screen!=='night'){g.font='600 12px "Inter Tight", Inter, sans-serif';const w=Math.min(228,g.measureText(st.toast).width+24);rr(g,120-w/2,196,w,30,8,SC.ink);txt(g,fit(g,st.toast,12,w-16),120,215,12,SC.bg,600,'center');}}
+function view(){return {screen:S.screen,name:sceneName(),c:S.c,t:S.t,w:S.w,m:S.m,x:S.x,l:S.l,vol:S.vol,timer:S.timer,rem:remaining(),playing:S.playing,lock:S.lock,batt:.82,bars,toast:T.until>Date.now()?T.text:''};}
+
+/* ---------- audio: same recipes as the firmware, rendered into loops ---------- */
+function mkBuf(ctx,secs,fill){
+ const sr=ctx.sampleRate,n=Math.floor(sr*secs),X=Math.floor(sr*.25),b=ctx.createBuffer(2,n,sr);
+ for(let ch=0;ch<2;ch++){const tmp=new Float32Array(n+X);fill(tmp,sr,ch);let s=0;for(let i=0;i<n;i++)s+=tmp[i]*tmp[i];const k=.2/Math.sqrt(s/n||1),d=b.getChannelData(ch);
+  for(let i=0;i<n;i++){let v=tmp[i];if(i<X){const a=i/X*Math.PI/2;v=v*Math.sin(a)+tmp[n+i]*Math.cos(a);}d[i]=v*k;}}
+ return b;}
+function pinkStep(p,w){p[0]=.99765*p[0]+w*.099046;p[1]=.963*p[1]+w*.2965164;p[2]=.57*p[2]+w*1.0526913;return p[0]+p[1]+p[2]+w*.1848;}
+function colourFill(kind){return (d,sr,ch)=>{const r=rng(ch?0x2545F491:0x9E3779B9),p=[0,0,0];let br=0;for(let i=0;i<d.length;i++){const w=r();if(kind===0)d[i]=w;else if(kind===1)d[i]=pinkStep(p,w);else{br+=w/16-br/512;d[i]=br;}}};}
+const FILL={
+ rain(d,sr,ch){const r=rng(ch?77:91),p=[0,0,0],drops=[];let hp=0,prev=0;for(let i=0;i<d.length;i++){const w=r(),pk=pinkStep(p,w);hp=.96*(hp+pk-prev);prev=pk;
+  if(r()>1-90/sr)drops.push({ph:0,inc:2*Math.PI*(1800+Math.abs(r())*5200)/sr,a:.15+Math.abs(r())*.9,k:Math.exp(-1/(sr*(.003+Math.abs(r())*.012)))});
+  let s=0;for(let j=drops.length-1;j>=0;j--){const o=drops[j];s+=o.a*Math.sin(o.ph);o.ph+=o.inc;o.a*=o.k;if(o.a<.002)drops.splice(j,1);}d[i]=hp*.6+s*1.2;}},
+ sea(d,sr,ch){const r=rng(ch?5:9);let br=0,lp=0,ph=ch?.3:0,per=8;for(let i=0;i<d.length;i++){const w=r();br+=w/16-br/512;ph+=1/(sr*per);if(ph>=1){ph-=1;per=6+Math.abs(r())*5;}
+  const env=Math.pow(.5-.5*Math.cos(2*Math.PI*ph),1.6);lp+=(.02+env*.25)*(br*.6+w*.25-lp);d[i]=lp*(.25+.75*env);}},
+ wind(d,sr,ch){const r=rng(ch?13:17);let ic1=0,ic2=0,f=400,ft=400,a=.5,at=.5,cnt=0;const sm=1-Math.exp(-1/(.6*sr)),k=1/3.5;
+  for(let i=0;i<d.length;i++){if(--cnt<=0){cnt=Math.floor(sr*(.4+Math.abs(r())*1.4));ft=180+Math.abs(r())*920;at=.25+Math.abs(r())*.75;}f+=(ft-f)*sm;a+=(at-a)*sm;
+   const g=Math.tan(Math.PI*f/sr),a1=1/(1+g*(g+k)),a2=g*a1,a3=g*a2,x=r(),v3=x-ic2,v1=a1*ic1+a2*v3,v2=ic2+a2*ic1+a3*v3;ic1=2*v1-ic1;ic2=2*v2-ic2;d[i]=v1*a;}},
+ fan(d,sr,ch){const r=rng(ch?21:23),p=[0,0,0];let br=0,ph=0,ph2=0;for(let i=0;i<d.length;i++){const w=r();br+=w/16-br/512;const pk=pinkStep(p,w);ph+=2*Math.PI*92/sr;ph2+=2*Math.PI*23/sr;
+  d[i]=(br+pk*.12)*(1+.08*Math.sin(ph2))+Math.sin(ph)*.05+Math.sin(2*ph)*.025;}},
+ fire(d,sr,ch){const r=rng(ch?31:37);let br=0,lp=0,env=0,pop=0;for(let i=0;i<d.length;i++){const w=r();br+=w/16-br/512;lp+=.03*(br-lp);
+  if(r()>1-14/sr)env=.4+Math.abs(r())*1.2;if(r()>1-1.2/sr)pop=1.5+Math.abs(r());d[i]=lp*1.6+w*env*.9+w*pop*.6;env*=.996;pop*=.9985;}}
+};
+const TEXLEN={rain:12,sea:26,wind:20,fan:8,fire:14};
+function audioInit(){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('no audio');
+ const ctx=new AC(),base=[0,1,2].map(k=>mkBuf(ctx,10,colourFill(k)));
+ const sum=ctx.createGain(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=22;lp.type='lowpass';lp.Q.value=.6;
+ const gs=base.map(b=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(sum);s.start();return g;});
+ sum.connect(hp);hp.connect(lp);
+ const sp=ctx.createChannelSplitter(2),mg=ctx.createChannelMerger(2),LL=ctx.createGain(),LR=ctx.createGain(),RL=ctx.createGain(),RR=ctx.createGain();
+ lp.connect(sp);sp.connect(LL,0);sp.connect(RL,0);sp.connect(LR,1);sp.connect(RR,1);LL.connect(mg,0,0);LR.connect(mg,0,0);RL.connect(mg,0,1);RR.connect(mg,0,1);
+ const motion=ctx.createGain(),lfo=ctx.createOscillator(),lfoG=ctx.createGain(),tex=ctx.createGain(),master=ctx.createGain(),comp=ctx.createDynamicsCompressor(),an=ctx.createAnalyser();
+ lfo.frequency.value=.1;lfoG.gain.value=0;lfo.connect(lfoG);lfoG.connect(motion.gain);lfo.start();
+ tex.gain.value=0;master.gain.value=0;comp.threshold.value=-6;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.25;an.fftSize=4096;an.smoothingTimeConstant=.6;
+ mg.connect(motion);tex.connect(motion);motion.connect(master);master.connect(comp);comp.connect(an);an.connect(ctx.destination);
+ A={ctx,gs,lp,LL,LR,RL,RR,lfo,lfoG,motion,tex,master,an,bufs:{},texSrc:null,texKind:null,data:new Float32Array(an.frequencyBinCount)};
+}
+function setTexture(kind){
+ if(!A||kind===A.texKind)return;const t=A.ctx.currentTime,old=A.texSrc;
+ A.tex.gain.cancelScheduledValues(t);A.tex.gain.setTargetAtTime(0,t,.05);if(old)old.stop(t+.25);
+ A.texSrc=null;A.texKind=kind;if(!kind)return;
+ const b=A.bufs[kind]||(A.bufs[kind]=mkBuf(A.ctx,TEXLEN[kind],FILL[kind])),s=A.ctx.createBufferSource();
+ s.buffer=b;s.loop=true;s.connect(A.tex);s.start(t+.25);A.texSrc=s;A.tex.gain.setTargetAtTime(S.l,t+.25,.15);
+}
+function volGain(){const v=S.vol/127;return v*v*.9;}
+function schedule(slow){
+ if(!A)return;const g=A.master.gain,t=A.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);
+ if(!S.playing){g.setTargetAtTime(0,t,.4);return;}
+ const v=volGain(),tc=slow?.7:.1;
+ if(S.endsAt){const rem=Math.max(0,(S.endsAt-Date.now())/1000),fd=fadeFor(S.timer);
+  if(rem>fd){g.setTargetAtTime(v,t,tc);g.setValueAtTime(v,t+rem-fd);}else g.setValueAtTime(v*rem/fd,t);
+  g.linearRampToValueAtTime(0,t+rem);}
+ else g.setTargetAtTime(v,t,tc);
+}
+function apply(slow){
+ if(!A)return;const t=A.ctx.currentTime,TC=.08,c=S.c,wts=c<64?[1-c/64,c/64,0]:[0,1-(c-64)/63,(c-64)/63];
+ A.gs.forEach((g,i)=>g.gain.setTargetAtTime(Math.sqrt(wts[i]),t,TC));
+ A.lp.frequency.setTargetAtTime(Math.min(toneHz(S.t),A.ctx.sampleRate/2-200),t,TC);
+ const w=S.w/127;[A.LL,A.RR].forEach(g=>g.gain.setTargetAtTime((1+w)/2,t,TC));[A.LR,A.RL].forEach(g=>g.gain.setTargetAtTime((1-w)/2,t,TC));
+ const dep=S.m/127*.55;A.motion.gain.setTargetAtTime(1-dep/2,t,TC);A.lfoG.gain.setTargetAtTime(dep/2,t,TC);A.lfo.frequency.setTargetAtTime(.06+S.m/127*.12,t,TC);
+ if(S.x===A.texKind&&S.x)A.tex.gain.setTargetAtTime(S.l,t,TC);
+ setTexture(S.x);schedule(slow);
+}
+function play(){
+ try{if(!A){audioInit();}A.ctx.resume();}catch(e){toast('audio non disponibile qui');return;}
+ S.playing=true;S.endsAt=S.timer?Date.now()+S.timer*60000:null;apply(true);toast('avvio con dissolvenza');paint();
+}
+function stop(msg){S.playing=false;S.endsAt=null;schedule();if(msg)toast(msg,3500);paint();}
+
+/* ---------- spectrum for the HOME screen ---------- */
+function spectrum(){
+ const db=new Array(NB);
+ if(A&&S.playing){A.an.getFloatFrequencyData(A.data);const hz=A.ctx.sampleRate/A.an.fftSize;
+  for(let i=0;i<NB;i++){const lo=Math.max(1,Math.floor(FB[i]/hz)),hi=Math.max(lo+1,Math.ceil(FB[i+1]/hz));let p=0;for(let k=lo;k<hi;k++)p+=Math.pow(10,A.data[k]/10);db[i]=10*Math.log10(p/(hi-lo)+1e-20);}}
+ else for(let i=0;i<NB;i++)db[i]=theoryP(Math.sqrt(FB[i]*FB[i+1]),S.c,S.t);
+ const mx=Math.max(...db);
+ for(let i=0;i<NB;i++){const v=clamp((db[i]-mx+42)/42*.95+.05,0,1);bars[i]=RM?v:bars[i]+(v-bars[i])*.35;}
+}
+function theoryBars(c,t,seed){const r=rng(seed),db=[];for(let i=0;i<NB;i++)db.push(theoryP(Math.sqrt(FB[i]*FB[i+1]),c,t)+r()*1.8);const mx=Math.max(...db);return db.map(d=>clamp((d-mx+42)/42*.95+.05,0,1));}
+
+/* ---------- controls ---------- */
+const $=id=>document.getElementById(id);
+const scr=$('scr'),g=scr.getContext('2d');
+const KN=[['c','k-c','o-c',v=>String(v)],['t','k-t','o-t',v=>fmtHz(toneHz(v))+'Hz'],['w','k-w','o-w',v=>Math.round(v/127*100)+'%'],['m','k-m','o-m',v=>Math.round(v/127*100)+'%'],['l','k-l','o-l',v=>Math.round(v)+'%'],['vol','k-vol','o-vol',v=>Math.round(v/127*100)+'%']];
+function syncKnobs(){KN.forEach(([k,id,o,f])=>{const v=k==='l'?Math.round(S.l*100):S[k];$(id).value=v;$(o).textContent=k==='l'&&!S.x?'nessuna':f(v);});}
+function persist(){try{const o={};KEEP.forEach(k=>o[k]=S[k]);localStorage.setItem('fruscio-fm1-v1',JSON.stringify({S:o,user}));}catch(e){}}
+function restore(o){if(!o)return;if(o.S)KEEP.forEach(k=>{if(k in o.S)S[k]=o.S[k];});if(Array.isArray(o.user))o.user.forEach((u,i)=>{if(i<16)user[i]=u;});}
+function wake(){if(S.screen==='night'){S.screen='home';return true;}return false;}
+function locked(){if(S.lock){toast('tasti bloccati: REC');return true;}return false;}
+function go(s){S.screen=s;paint();}
+function loadScene(sc,i){S.c=sc.c;S.t=sc.t;S.w=sc.w;S.m=sc.m;S.x=sc.x;S.l=sc.l||0;S.scene=i;S.dirty=false;syncKnobs();apply();persist();paint();}
+function setTimer(m){S.timer=m;if(S.playing)S.endsAt=m?Date.now()+m*60000:null;schedule();toast(m?'timer '+m+' min':'senza timer');persist();paint();}
+function setC(c){S.c=c;S.dirty=true;syncKnobs();apply();persist();paint();}
+function nudgeVol(d){S.vol=clamp(S.vol+d,0,127);syncKnobs();schedule();toast('volume '+Math.round(S.vol/127*100)+'%');persist();}
+function setBank(b){S.bank=b;toast(b?'banco utente':'banco di fabbrica');persist();paint();}
+const ACT={
+ PLAY(){S.playing?stop('fermo con dissolvenza'):play();},
+ HOME(){go('home');},EDIT(){go('colour');},FX(){go('mix');},SEQ(){go('timer');},GLO(){go('glo');},
+ LFO(){go('home');toast('MOTO è su K4');},
+ ENV(){toast('fade in 20 s · out '+Math.round(fadeFor(S.timer||30)/60)+' min');},
+ SAVE(){S.saveArm=true;S.bank=1;toast('SALVA: premi un tasto bianco',4000);paint();},
+ ARP(){S.drift=!S.drift;toast(S.drift?'deriva attiva':'deriva spenta');persist();paint();},
+ SCL(){S.c=64;S.t=127;S.w=0;S.m=0;S.x=null;S.scene=-1;S.custom='Test: rosa mono';S.dirty=false;syncKnobs();apply();toast('rosa, mono, livello di riferimento');paint();},
+ 'OCT−'(){setBank(0);},'OCT+'(){setBank(1);}
+};
+$('btns').innerHTML=BTN.map(([b,f])=>`<button class="btn" type="button" id="b-${b==='OCT−'?'octm':b==='OCT+'?'octp':b}" data-b="${b}"><b>${b}</b><span>${f}</span><i></i></button>`).join('');
+const kb=$('kb');
+kb.innerHTML=[...Array(16)].map((_,i)=>`<button class="wk" type="button" id="wk${i}" data-i="${i}"><i></i><em>${i+1}</em></button>`).join('')+
+ BLACK_AT.map((w,j)=>`<button class="bk" type="button" id="bk${j}" data-j="${j}" style="left:calc(${((w+1)/16*100).toFixed(3)}% - 1.85%)" aria-label="${BLACK[j][1]}" title="${BLACK[j][1]}"><i></i><em>${BLACK[j][0]}</em></button>`).join('');
+const BLACK_FN=[()=>setTimer(15),()=>setTimer(30),()=>setTimer(60),()=>setTimer(90),()=>setTimer(0),()=>setC(0),()=>setC(64),()=>setC(127),()=>nudgeVol(-8),()=>nudgeVol(8),()=>go('night')];
+function paint(){
+ for(let i=0;i<16;i++){const k=$('wk'+i),sc=S.bank?user[i]:FACTORY[i],name=sc?sc.n:'vuoto';k.classList.toggle('on',S.scene===i);k.classList.toggle('has',!!(S.bank&&sc&&S.scene!==i));k.setAttribute('aria-label','Scena '+(i+1)+': '+name);k.title=name;}
+ const bOn=[S.timer===15,S.timer===30,S.timer===60,S.timer===90,S.timer===0,S.c===0,S.c===64,S.c===127,false,false,S.screen==='night'];
+ bOn.forEach((on,j)=>$('bk'+j).classList.toggle('on',on));
+ const on={PLAY:S.playing,HOME:S.screen==='home',EDIT:S.screen==='colour',FX:S.screen==='mix',SEQ:S.screen==='timer',GLO:S.screen==='glo',ARP:S.drift,REC:S.lock,SAVE:S.saveArm,'OCT−':!S.bank,'OCT+':!!S.bank};
+ document.querySelectorAll('.btn').forEach(b=>{b.classList.toggle('on',!!on[b.dataset.b]);b.setAttribute('aria-pressed',on[b.dataset.b]?'true':'false');});
+ const names=(S.bank?user.map((u,i)=>u?u.n:null):FACTORY.map(f=>f.n));
+ $('legend').innerHTML='<b>'+(S.bank?'Banco utente':'Banco di fabbrica')+':</b> '+names.map((n,i)=>(i+1)+' '+(n||'vuoto')).join(' · ').replace(/[<>&]/g,'')+'. <b>Tasti neri:</b> timer 15·30·60·90·∞, colore B·R·M, volume −/+, notte.';
+}
+let holdT=0,held=false;
+$('btns').addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');if(b&&b.dataset.b==='HOME'){held=false;holdT=setTimeout(()=>{held=true;if(!locked())go('night');},650);}});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btns').addEventListener(ev,()=>clearTimeout(holdT)));
+$('btns').addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;const n=b.dataset.b;
+ if(n==='HOME'&&held){held=false;return;}
+ if(n==='REC'){S.lock=!S.lock;toast(S.lock?'tasti bloccati':'tasti sbloccati');paint();return;}
+ if(locked())return;if(wake()&&n!=='PLAY'){paint();return;}ACT[n]&&ACT[n]();});
+kb.addEventListener('click',e=>{const k=e.target.closest('button');if(!k||locked())return;
+ if(k.classList.contains('bk')){const j=+k.dataset.j;if(j!==10)wake();BLACK_FN[j]();return;}
+ wake();const i=+k.dataset.i;
+ if(S.saveArm){user[i]={n:'Utente '+(i+1),c:S.c,t:S.t,w:S.w,m:S.m,x:S.x,l:S.l};S.saveArm=false;S.bank=1;S.scene=i;S.dirty=false;toast('salvata sul tasto '+(i+1));persist();paint();return;}
+ const sc=S.bank?user[i]:FACTORY[i];if(!sc){toast('vuoto: SAVE, poi il tasto');return;}loadScene(sc,i);});
+KN.forEach(([k,id])=>$(id).addEventListener('input',e=>{if(S.lock){syncKnobs();toast('tasti bloccati: REC');return;}wake();const v=+e.target.value;
+ if(k==='l')S.l=v/100;else S[k]=v;if(k!=='vol')S.dirty=true;syncKnobs();if(k==='vol')schedule();else apply();persist();}));
+
+/* ---------- gallery ---------- */
+const GAL=[
+ ['home','Home: scena, colore, spettro dal vivo, timer e le quattro manopole.',{name:'Pioggia sottile',c:70,t:105,w:120,m:10,x:'rain',l:.55,timer:60,rem:2292,playing:true,seed:3}],
+ ['colour','EDIT: la curva del colore in scala logaritmica, con la pendenza in dB per ottava.',{name:'Rosa',c:64,t:127,w:110,m:0,x:null,l:0,timer:30,rem:1800,playing:true,seed:5}],
+ ['mix','FX: fino a quattro strati, ciascuno con il suo livello.',{name:'Strati',c:108,t:82,w:127,m:70,x:'sea',l:.65,timer:90,rem:5400,playing:true,seed:7}],
+ ['timer','SEQ: l’anello si svuota, poi una lunga dissolvenza.',{name:'Timer',c:120,t:74,w:90,m:15,x:'fire',l:.6,timer:60,rem:2292,playing:true,seed:9}],
+ ['glo','GLO: le impostazioni che contano di notte.',{name:'Impostazioni',c:64,t:127,w:100,m:0,x:null,l:0,timer:30,rem:1800,playing:false,seed:11}],
+ ['night','Notte: schermo nero, solo il tempo che resta, in rosso scurissimo.',{name:'',c:127,t:45,w:90,m:12,x:null,l:0,timer:60,rem:2292,playing:true,seed:13}]
+];
+$('gal').innerHTML=GAL.map(([s,cap],i)=>`<figure><div class="bezel"><canvas class="scr" id="gal${i}" width="240" height="240" role="img" aria-label="${cap.replace(/"/g,'')}"></canvas></div><figcaption>${cap}</figcaption></figure>`).join('');
+function drawGallery(){GAL.forEach(([s,,st],i)=>{const c=$('gal'+i).getContext('2d');draw(c,Object.assign({screen:s,vol:70,lock:false,batt:.82,toast:'',bars:theoryBars(st.c,st.t,st.seed)},st));});}
+
+/* ---------- roadmap ---------- */
+const ROAD=[['Preparazione','Backup, ritorno a V15, foma in Docker, emulatore aperto, CLAUDE.md scritto.',.5,'mezzo weekend'],
+ ['Primo suono','Bianco, rosa e marrone, COLORE, PLAY con rampa, test sulle pendenze.',1,'un weekend'],
+ ['Interfaccia','Mockup nel Designer, schermate HOME, COLORE e TIMER, font e palette, screenshot di riferimento.',1,'un weekend'],
+ ['Notte','Timer con dissolvenza, modalità notte, ripresa all’accensione, salvataggi in flash.',1,'un weekend'],
+ ['Texture e strati','Pioggia, mare, vento, ventola, camino; mixer a quattro strati; sedici scene di fabbrica.',2,'due weekend'],
+ ['Release','Passaggio a fm1-base, CI con toolchain ed emulatore, installer su GitHub Pages, segnalazione a Firmware Hub e awesome-fm-1.',1,'un weekend']];
+$('road').innerHTML=ROAD.map(([h,p,w,l])=>`<div class="r"><h3>${h}</h3><div><p>${p}</p><div class="bar"><span style="width:${w/2*100}%"></span></div><small>${l}</small></div></div>`).join('');
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll('button.copy').forEach(b=>b.addEventListener('click',async()=>{const t=$(b.dataset.for).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiato';}catch(e){b.textContent='Copia non riuscita';}setTimeout(()=>{b.textContent='Copia';},1600);}));
+
+/* ---------- loop ---------- */
+let last=0,lastDrift=0;
+function frame(ts){
+ requestAnimationFrame(frame);
+ if(ts-last<(RM?1000:33))return;last=ts;
+ if(S.playing&&S.endsAt&&Date.now()>=S.endsAt)stop('timer finito: buonanotte');
+ if(S.drift&&S.playing&&ts-lastDrift>1500){lastDrift=ts;const r=Math.random;S.c=clamp(Math.round(S.c+(r()-.5)*6),0,127);S.t=clamp(Math.round(S.t+(r()-.5)*4),20,127);S.dirty=true;syncKnobs();apply();}
+ spectrum();draw(g,view());
+}
+function start(d){
+ if(d&&d.S)restore(d);else{try{restore(JSON.parse(localStorage.getItem('fruscio-fm1-v1')||'null'));}catch(e){}}
+ S.playing=false;S.endsAt=null;S.screen='home';
+ syncKnobs();paint();drawGallery();requestAnimationFrame(frame);
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawGallery);
+}
+const H=window.claude&&window.claude.hot;
+if(H&&H.snapshot)H.snapshot(()=>{const o={};KEEP.forEach(k=>o[k]=S[k]);return {S:o,user};});
+if(H&&H.ready)H.ready(start);else start(H&&H.data);
+}
+</script>
+</body>
+</html>

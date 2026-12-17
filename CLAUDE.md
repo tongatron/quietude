@@ -1,0 +1,109 @@
+# Fruscio: noise machine firmware for the M-VAVE FM-1
+
+White, pink and brown noise made live (no loop to hear repeat), with a spectrum on the screen. Built on
+[foma](https://github.com/konsumer/foma) (GPL-3.0-only): `platform/` is foma's, vendored, and is not ours to change.
+`docs/foma.md` is foma's own README; `docs/design.html` is the design page (Italian, on purpose: leave it Italian).
+
+**Language:** everything in this repo is English (code, comments, on-device text, docs, commit messages), except
+`docs/design.html`. The people working on it talk in Italian; that stays in chat.
+
+## Commands
+
+```sh
+tests/run.sh               # host tests: spectrum, level, DC, headroom of the noise; the screen's analyser. No Docker.
+tests/run.sh --sanitize    # the same under the undefined-behaviour sanitizer
+tests/run.sh --calibrate   # print noise_gain / noise_comp for src/dsp/noise.c (see "Calibration")
+python3 tools/gen_tables.py --check   # src/ui/spectrum_tables.h is generated: rewrite it without --check
+./fm1 dev                  # Docker: build, serve the emulator on http://localhost:8000, rebuild on save
+./fm1 build                # Docker: build/fruscio-VERSION.fwsc and the site in build/web
+./fm1 fmt                  # clang-format, prettier, ruff
+```
+
+## The chip and the API (from `platform/fm1.h`, read it before using anything else)
+
+- No FPU: `float` / `double` fail the FM-1 build (the emulator still runs them, which hides the mistake). No 64-bit
+  division. No libc (`printf`, `malloc`, `sin`). 64-bit multiplication is fine. Test divisors: a division by zero does
+  not trap on the FM-1 and crashes the emulator.
+- `void audio(int32_t *out, uint32_t frames)` runs in an interrupt, 256 frames at 44 100 Hz (5.8 ms). It **adds** to
+  `out`, L R L R, +-32767.
+- `loop()` runs over and over; keep each pass to a few ms. It is where the panel is read and the screen is drawn.
+- Screen 240 x 240 RGB565, drawn in `loop()`, only the changed rows are sent (~0.3 ms a row): redraw only what changed.
+- Controls: `button_pressed(BTN_PLAY)`, `encoder(ENC_KNOB1)` (detents since the last pass; call it once a pass),
+  `master_knob()` 0..1023. **MASTER is the volume and the platform applies it**: do not scale by it.
+- 96 KiB RAM. `const` data lives in flash. `settings_save` stalls the sound for ~50 ms a sector.
+
+## Rules
+
+1. **Nothing in `audio()` but `engine_render()`.** No allocation, flash, drawing, `print`, waiting, division, float.
+2. **DSP is integer C99 with no platform headers**: `src/dsp/` and `src/ui/spectrum.c` include only `<stdint.h>` and
+   each other, so `tests/run.sh` runs the very same files the FM-1 runs. `tests/run.sh` also compiles them with
+   `-mgeneral-regs-only`, which fails on any float. Keep it that way: do not include `fm1.h` from there.
+3. **Q8 inside the filters** (24-bit on the 16-bit scale). A Q0 one-pole filter with a pole near 1 turns the -0.5 LSB of
+   a truncating shift into a large DC offset; Q8 states and rounded multiplies (`MUL15`) are why DC is below -79 dBFS.
+4. **`loop()` hands parameters to `audio()` through two buffers and an index** (`pbuf`, `pidx` in `src/main.c`), and
+   the engine glides to every new value (`engine_approach`): no knob turn may click. Never write engine state from
+   `loop()`.
+5. **Flash only from `loop()`, only in silence** (not playing, fade finished, `active == 0`), through `settings_save`
+   with a `magic` and a range check on load. Never during the sleep timer, never in a loop.
+6. **Never flash the device**, never run `./fm1 flash`, never touch `platform/` (it holds the updater and the USB
+   rescue). Building and the emulator are yours; installing is for the human, who has read the build report. A bad
+   image is recoverable (hold OCT- while switching on: the USB rescue), but not by you.
+7. Change a filter or a constant and **run `tests/run.sh --calibrate` and `tests/run.sh`**: the level matching is
+   measured, not derived.
+
+## Checks (what "done" means)
+
+All of these are in the tests; a change is done when `tests/run.sh` and `./fm1 build` are green.
+
+| What | Limit |
+| --- | --- |
+| Spectrum slope, 100 Hz .. 10 kHz (Welch, third-octave bands, least squares) | white 0, pink -3, brown -6 dB/octave, +-0.5 |
+| Slope across the colour control | goes steadily from 0 to -6, never back up |
+| RMS of every colour (0 .. 128 by 8) and width (0 .. 100 %) | within 1 dB of `NOISE_RMS` (5827, -15 dBFS) |
+| Left / right correlation | width 100 %: abs(r) < 0.02; width 0: > 0.999 |
+| DC (mean of the output) | below -60 dBFS (now -79 dBFS or better) |
+| Headroom at full level | no sample on the rail in 10 min of brown mono; < 0.001 % of samples in the soft-clip knee |
+| Soft clip | monotonic, continuous, linear below 24575, never beyond +-32767 |
+| Screen analyser | a full-scale sine lights the right bar at 62 +-4; noise shows 0 / -3 / -6 dB/octave +-0.8 / 0.8 / 1.2 |
+| Build | `./fm1 build` passes, and its size / RAM report is read, not skimmed |
+
+Also, before calling a UI change done: run `./fm1 dev`, look at the emulator, take a screenshot.
+
+## Calibration
+
+`noise_gain[3]` (raw white, pink, brown to `NOISE_RMS`) and `noise_comp[17]` (the RMS dip of mixing correlated colours,
+and what the DC blocker takes out of brown) are measured. After any change to `src/dsp/`: `tests/run.sh --calibrate`,
+paste the gains, run it again, paste the comp table, run `tests/run.sh`. The calibration measures at the engine output
+because the target is the level you hear, not the level of energy below 7 Hz that no speaker plays.
+
+## Layout
+
+```
+firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_midi / midi_clock are off (not used)
+src/main.c             panel and screen only: PLAY fade, KNOB1 colour, KNOB2 width, KNOB3 level, settings
+src/dsp/noise.[ch]     xorshift32 white; Kellet pink (Q8); leaky-integrator brown; colour mix with level matching
+src/dsp/engine.[ch]    stereo pair, glides, DC blocker, mid/side width, soft clip, a tap for the spectrum
+src/ui/spectrum.[ch]   256-point integer FFT -> 24 bars; spectrum_tables.h is generated by tools/gen_tables.py
+tests/                 check.h, spectrum_test.c (the noise), ui_test.c (the analyser), run.sh
+tools/gen_tables.py    writes src/ui/spectrum_tables.h
+platform/ web/ tools/  foma's (build.py, flash.py, ...): not ours
+docs/                  design.html (Italian), foma.md
+```
+
+## Unknowns (do not state these as facts)
+
+- **CPU on the FM-1 is not measured.** `engine_render` does ~26 64-bit multiplies per frame (the pink filter is most of
+  it). foma says 64-bit multiplication is fine; nobody has timed it on the chip. If `audio()` ever runs long the
+  symptom is dropouts. Options: drop the two Q8 64-bit pink multiplies to 32-bit by splitting the states, or reduce the
+  colour mix to the two active colours.
+- Screen cost of the spectrum (a 64-row dirty band at ~12 frames a second) is estimated from foma's "0.3 ms a row", not
+  measured.
+- foma's emulator plays the sound; it does not prove the chip's timing.
+- Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
+  the screen and spectrum. Not verified: any run on a device, and the sound by ear.
+
+## Not built yet (the roadmap on `docs/design.html`)
+
+Textures (rain, sea, wind, fan, fire), tone control, sleep timer with fade, scenes (factory and user banks with SAVE),
+night mode. Each needs the same treatment as the noise: integer DSP in `src/dsp/`, a host test with a stated limit,
+a glide on every parameter.
