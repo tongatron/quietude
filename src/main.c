@@ -13,6 +13,7 @@
  *   SEL      switches between the factory's and the user's scenes
  *   SAVE     then a scene key: store the present sound in that user slot
  *   ARP      the audio load, measured on the chip: how long audio() takes against the 5805 us a block lasts
+ *   FX       the picture under the values: bars of the spectrum, or an animation of the texture (fire, rain, sea, wind, fan)
  *   REC      held 2 s: lock the panel (MASTER still works); held again: unlock
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
@@ -27,6 +28,7 @@
 #include "ui/night.h"
 #include "ui/scenes.h"
 #include "ui/spectrum.h"
+#include "ui/viz.h"
 
 #define MUL15(a, b) ((int32_t)(((int64_t)(a) * (int64_t)(b) + 16384) >> 15))
 
@@ -209,6 +211,160 @@ static void update_bars(int live) {
   }
 }
 
+
+/* ---- the picture under the values (FX): the spectrum's bars, or an animation of the texture that plays.
+ * Both live in the same band of 240 x 64 pixels and are drawn the same way: only what moved. */
+#define FRUSCIO_VERSION "0.4"
+#define VIZ_Y (BARS_BASE - VIZ_H)
+static uint8_t viz_mode = 1; /* 0 bars, 1 the animation of the texture */
+static uint8_t viz_reset = 1, viz_blank = 1;
+static int8_t viz_tex_drawn = -1;
+static uint32_t viz_t, viz_rng = 0x2545F491u;
+static uint8_t fire_heat[VIZ_FW * VIZ_FH], fire_shown[VIZ_FW * VIZ_FH];
+static uint16_t fire_pal[16];
+static viz_drop_t drops[VIZ_DROPS];
+static int16_t sea_y[VIZ_COLS];
+static uint8_t fan_phase, grain_x[40], grain_y[40];
+
+/* a rectangle in band coordinates, clipped to the band */
+static void vrect(int x, int y, int w, int h, uint16_t c) {
+  int x1 = x + w, y1 = y + h;
+  x = x < 0 ? 0 : x, y = y < 0 ? 0 : y, x1 = x1 > VIZ_W ? VIZ_W : x1, y1 = y1 > VIZ_H ? VIZ_H : y1;
+  if (x1 > x && y1 > y) {
+    rect(x, VIZ_Y + y, x1 - x, y1 - y, c);
+  }
+}
+
+static void fan_blades(int phase, uint16_t c) {
+  for (int k = 0; k < 3; k++) {
+    int a = phase + k * 85;
+    for (int w = 0; w < 2; w++) {
+      int a0 = a + w * 6, a1 = a + 6 + w * 8;
+      int x0 = 120 + viz_sin(a0 + 64) * 7 / 128, y0 = VIZ_H / 2 + viz_sin(a0) * 7 / 128;
+      int x1 = 120 + viz_sin(a1 + 64) * 29 / 128, y1 = VIZ_H / 2 + viz_sin(a1) * 29 / 128;
+      line(x0, VIZ_Y + y0, x1, VIZ_Y + y1, c);
+    }
+  }
+}
+
+static void viz_update(int live) {
+  int tex = saved.texture, amt = saved.tex_amt, n = 4 + amt * (VIZ_DROPS - 4) / 100;
+  if (!live) {
+    if (!viz_blank) {
+      rect(0, VIZ_Y, VIZ_W, VIZ_H, BLACK); /* silence: nothing moves */
+      viz_blank = 1;
+    }
+    viz_reset = 1;
+    return;
+  }
+  if (viz_reset || viz_tex_drawn != tex) {
+    rect(0, VIZ_Y, VIZ_W, VIZ_H, BLACK);
+    viz_reset = 0, viz_blank = 0, viz_tex_drawn = (int8_t)tex;
+    for (int i = 0; i < VIZ_FW * VIZ_FH; i++) fire_heat[i] = fire_shown[i] = 0;
+    for (int i = 0; i < VIZ_DROPS; i++) viz_drop_init(&drops[i], &viz_rng, tex == TEX_WIND);
+    for (int i = 0; i < VIZ_COLS; i++) sea_y[i] = VIZ_H;
+    for (int i = 0; i < 40; i++) grain_x[i] = grain_y[i] = 0;
+    for (int c = 0; c < 16; c++) {
+      fire_pal[c] = RGB(c >= 7 ? 255 : c * 36, c < 5 ? 0 : c >= 13 ? 255 : (c - 4) * 28, c < 12 ? 0 : (c - 11) * 60);
+    }
+    if (tex == TEX_FAN) {
+      rect(116, VIZ_Y + VIZ_H / 2 - 4, 8, 8, ACCENT); /* the hub */
+    }
+  }
+  viz_t++;
+  if (tex == TEX_FIRE) {
+    viz_fire_step(fire_heat, &viz_rng, amt);
+    for (int y = 0; y < VIZ_FH; y++) {
+      for (int x = 0; x < VIZ_FW; x++) {
+        int i = y * VIZ_FW + x, c = fire_heat[i] >> 4;
+        if (c != fire_shown[i]) {
+          fire_shown[i] = (uint8_t)c;
+          rect(x * 4, VIZ_Y + y * 4, 4, 4, fire_pal[c]);
+        }
+      }
+    }
+  } else if (tex == TEX_RAIN) {
+    for (int i = 0; i < VIZ_DROPS; i++) {
+      vrect(drops[i].x, drops[i].y, 2, drops[i].len, BLACK);
+      if (i < n) {
+        viz_drop_step(&drops[i], &viz_rng, 0, amt / 25);
+        vrect(drops[i].x, drops[i].y, 2, drops[i].len, RGB(130, 180, 255));
+      }
+    }
+  } else if (tex == TEX_WIND) {
+    int boost = amt / 16 + ((viz_sin(viz_t * 3) + 127) >> 6); /* it gusts */
+    for (int i = 0; i < VIZ_DROPS; i++) {
+      vrect(drops[i].x, drops[i].y, drops[i].len, 1, BLACK);
+      if (i < n) {
+        viz_drop_step(&drops[i], &viz_rng, 1, boost);
+        vrect(drops[i].x, drops[i].y, drops[i].len, 1, RGB(205, 215, 225));
+      }
+    }
+  } else if (tex == TEX_SEA) {
+    int amp = 3 + amt * 15 / 100;
+    for (int c = 0; c < VIZ_COLS; c++) {
+      int y = viz_wave_y(c, viz_t, amp), old = sea_y[c];
+      if (y == old) {
+        continue;
+      }
+      if (y < old) {
+        vrect(c * 4, y, 4, old + 2 - y, RGB(30, 100, 200));
+      } else {
+        vrect(c * 4, old, 4, y - old, BLACK);
+      }
+      vrect(c * 4, y, 4, 2, RGB(170, 220, 255));
+      sea_y[c] = (int16_t)y;
+    }
+  } else if (tex == TEX_FAN) {
+    fan_blades(fan_phase, BLACK);
+    fan_phase = (uint8_t)(fan_phase + 2 + amt * 22 / 100);
+    fan_blades(fan_phase, ACCENT);
+  } else { /* no texture: the grain of the noise itself, dots as white, pink or brown as the colour */
+    uint16_t c = saved.colour < 40 ? WHITE : saved.colour < 90 ? ACCENT : RGB(160, 100, 70);
+    int dots = 8 + saved.level * 32 / 100;
+    for (int i = 0; i < 40; i++) {
+      vrect(grain_x[i], grain_y[i], 2, 2, BLACK);
+      if (i < dots) {
+        grain_x[i] = (uint8_t)(viz_rand(&viz_rng) % (VIZ_W - 2)), grain_y[i] = (uint8_t)(viz_rand(&viz_rng) % (VIZ_H - 2));
+        vrect(grain_x[i], grain_y[i], 2, 2, c);
+      }
+    }
+  }
+}
+
+/* ---- the home: pink, with bars that rise and fall like the spectrum will, for SPLASH_MS at power-on */
+#define SPLASH_MS 2400u
+#define DEEP RGB(190, 45, 90)
+#define SPLASH_BASE 196
+static uint8_t splash = 1, splash_shown[SPEC_BARS];
+
+static void splash_start(void) {
+  clear(ACCENT);
+  for (int b = 0; b < SPEC_BARS; b++) splash_shown[b] = 0;
+  const char *t = "FRUSCIO";
+  int x = (SCREEN_W - text_width(t, FONT_BIG)) / 2;
+  text(x + 3, 43, t, DEEP, FONT_BIG);
+  text(x, 40, t, WHITE, FONT_BIG);
+  draw_centered(0, SCREEN_W, 84, "NOISE MACHINE", DEEP, FONT_SMALL);
+  rect(60, 106, 120, 2, WHITE);
+  draw_centered(0, SCREEN_W, 208, "WHITE  PINK  BROWN", DEEP, FONT_SMALL);
+  draw_centered(0, SCREEN_W, 224, "FM-1  V" FRUSCIO_VERSION, WHITE, FONT_SMALL);
+}
+
+static void splash_frame(uint32_t el) { /* the bars swell in, then ripple */
+  int grow = (int)(el > 800u ? 256u : el * 256u / 800u);
+  for (int b = 0; b < SPEC_BARS; b++) {
+    int w = viz_sin((uint32_t)b * 14u + el / 9u) + viz_sin((uint32_t)b * 5u + 256u - el / 5u) / 2 + 190; /* 63 .. 317 */
+    int h = 6 + (w * 70 / 317) * grow / 256, old = splash_shown[b], x0 = b * 10 + 1;
+    if (h > old) {
+      rect(x0, SPLASH_BASE - h, 8, h - old, DEEP);
+    } else if (h < old) {
+      rect(x0, SPLASH_BASE - old, 8, old - h, ACCENT);
+    }
+    splash_shown[b] = (uint8_t)h;
+  }
+}
+
 /* detents turned this pass -> steps: a slow turn is 1 a detent, a fast spin up to 4 */
 static int accel(int e, int32_t detents) {
   static uint32_t last[ENC_COUNT];
@@ -296,6 +452,7 @@ static void draw_all(void) {
   for (int b = 0; b < SPEC_BARS; b++) {
     shown[b] = 0; /* the bars are gone with the clear */
   }
+  viz_reset = 1;
   draw_controls();
 }
 
@@ -315,8 +472,6 @@ void setup(void) {
 
   night_init(&night);
   keylock_init(&lock);
-  draw_all();
-  draw_status(0, 0, &timer);
   print("fruscio: up");
 }
 
@@ -372,11 +527,22 @@ void loop(void) {
       sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
     }
   }
+  if (btn_p(BTN_FX)) { /* bars <-> the animation of the texture */
+    viz_mode ^= 1;
+    if (screen_lit) {
+      rect(0, VIZ_Y, VIZ_W, VIZ_H, BLACK);
+      for (int b = 0; b < SPEC_BARS; b++) {
+        shown[b] = 0;
+      }
+    }
+    viz_reset = 1, viz_blank = 0;
+  }
   if (btn_p(BTN_ARP)) {
     stats_on = !stats_on;
     max_all = 0, prof_max = 0, prof_over = 0;
     last_sum = prof_sum, last_blocks = prof_blocks;
     stats_at = 0;
+    viz_reset = 1, viz_blank = 0;
     if (screen_lit) {
       rect(0, BARS_BASE - SPEC_H, SCREEN_W, SPEC_H, BLACK); /* the spectrum's place */
       for (int b = 0; b < SPEC_BARS; b++) {
@@ -507,6 +673,27 @@ void loop(void) {
     active = 0; /* the engine has glided to silence by now */
   }
 
+  if (splash) { /* the home first: no panel, no status, until it is done */
+    static uint32_t splash_t0, splash_at;
+    if (!splash_t0) {
+      splash_t0 = now ? now : 1u;
+      splash_start();
+    }
+    if (now - splash_t0 < SPLASH_MS) {
+      if (now - splash_at >= 40u) {
+        splash_at = now;
+        splash_frame(now - splash_t0);
+      }
+      for (int e = 0; e < ENC_COUNT; e++) {
+        (void)encoder(e); /* turns during the home do not count */
+      }
+      return;
+    }
+    splash = 0;
+    draw_all();
+    drawn_fade = drawn_master = -1, drawn_sleep = -9;
+  }
+
   /* screen: status when it changes, the spectrum at ~12 frames a second while there is sound to show */
   int fade_pct = (int)(fade >> 10) * 100 / 32768, master = (int)(master_knob() >> 3);
   int sleep_shown = timer.idx == 0 ? -1 : play ? (int)sleeptimer_left_s(&timer) : -2 - timer.idx;
@@ -535,7 +722,11 @@ void loop(void) {
   }
   if (!stats_on && screen_lit && now - bars_at >= 80) {
     bars_at = now;
-    update_bars(active);
+    if (viz_mode) {
+      viz_update(active);
+    } else {
+      update_bars(active);
+    }
   }
 
   /* save, but only in silence */

@@ -32,6 +32,8 @@ python3 tools/gen_tables.py --check   # src/ui/spectrum_tables.h is generated: r
   `master_knob()` 0..1023. **MASTER is the volume and the platform applies it**: do not scale by it.
 - 96 KiB RAM. `const` data lives in flash. `settings_save` stalls the sound for ~50 ms a sector.
 
+`FRUSCIO_VERSION` in `src/main.c` (shown on the home) must match `version` in `firmware.json`.
+
 ## Rules
 
 1. **Nothing in `audio()` but `engine_render()`** (and the two `micros()` reads that time it for the ARP screen). No allocation, flash, drawing, `print`, waiting, division, float.
@@ -67,6 +69,7 @@ All of these are in the tests; a change is done when `tests/run.sh` and `./fm1 b
 | Textures (120 s each) | RMS of every texture and of every mix 0..100 % within 1 dB of `NOISE_RMS`; DC below -60 dBFS; left/right correlation < 0.2 (fan < 0.4: its hum is common); above the soft-clip knee < 0.25 % (a looser limit than the noise: drops and crackles are peaks); rain kurtosis > 4, fire > 3.5, sea swell > 6 dB, wind gusts > 1.5 dB, fan steady (< 1.5 dB, kurtosis < 3) |
 | Tone | centre changes no sample; 100 Hz moves < 1 dB at every step; darkest step < -25 dB at 10 kHz; brightest +6.5..+8.5 dB at 10 kHz; steady in between; RMS within 1 dB of `NOISE_RMS` at colours 0/32/64/96/128 over the whole range (2 dB between the anchors); no DC |
 | Scenes | every factory scene valid, named, distinct; scene keys are white keys, one to one, left to right; empty and corrupt user slots are told apart |
+| Animations | stay inside the 240 x 64 band; the sine within 1 of 127 sin; fire hottest at the bottom, reaches the middle at full fuel, dies with none, lower with less |
 | Key lock | REC held 2 s toggles once per hold; a short press does nothing; correct across the `millis()` wrap |
 | Night mode | HOME held 1 s toggles once per hold; a touch lights the screen exactly 5 s; correct across the 49-day `millis()` wrap |
 | Sleep timer | each step runs exactly its minutes and fires once; the last minute's gain never rises and has no jump |
@@ -86,10 +89,11 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 
 ```
 firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_midi / midi_clock are off (not used)
-src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
+src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, FX bars or texture animation, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
 ARP screen        (main.c) audio() time per block against the 5805 us a block lasts: average, maximum, blocks too slow
+src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan) as integer maths (tests/viz_test.c); main.c draws them and the pink home
 src/ui/keylock.[ch]    key lock: REC held 2 s (tests/keylock_test.c)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
 src/dsp/texture.[ch]   rain, sea, wind, fan, fire: Q8, matched to NOISE_RMS by texture_gain (measured)
