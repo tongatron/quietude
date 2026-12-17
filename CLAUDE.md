@@ -105,9 +105,11 @@ docs/                  design.html (Italian), foma.md
 
 ## Unknowns (do not state these as facts)
 
-- **CPU on the FM-1: the measuring tool is built (0.3), the reading is the human's.** The ARP screen shows the time
-  `audio()` takes per block against the 5805 us a block lasts. On the host, a texture plus the tone cost ~2.2x plain
-  noise (colour does not matter: all three generators always run); on the chip nobody has read it yet. `engine_render`
+- **CPU on the FM-1: read once, on 0.3.** ARP screen: FIRE 85 %, tone -10, colour 72, width 88: audio() average 1457 us,
+  maximum 1462 us of the 5805 us a block lasts (25 %), 0 of 21639 blocks too slow, on a FM-1 with m-bootloader
+  2.4-395e6cc and flash 0x856014 (old). Not read: plain noise, the bright tone, the other textures, hours. On the host,
+  a texture plus the tone cost ~2.2x plain noise (colour does not matter: all three generators always run), and the
+  textures are within 10 % of each other, so ~25 % is probably near the worst case: an estimate. `engine_render`
   did ~26 64-bit multiplies per frame before textures and tone (the pink filter is most of it). If `audio()` ever runs long the
   symptom is dropouts. Options: drop the two Q8 64-bit pink multiplies to 32-bit by splitting the states, or reduce the
   colour mix to the two active colours.

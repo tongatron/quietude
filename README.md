@@ -36,10 +36,17 @@ nothing is playing.
 The tests also run under the undefined-behaviour sanitizer (`tests/run.sh --sanitize`) and compile the DSP with
 `-mgeneral-regs-only`, which fails on any floating point.
 
+## Measured on the chip
+
+The ARP screen of 0.3 reads how long `audio()` takes per block. On one FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash
+`0x856014 (old)`), with FIRE 85 %, tone -10 and colour 72: **average 1457 us, maximum 1462 us of the 5805 us a block
+lasts (25 %); 0 of 21639 blocks too slow** (about two minutes of sound). On the host, a texture plus the tone is the
+heaviest class (about 2.2x plain noise), and the other textures cost within 10 % of fire, so the worst case should be
+close to this figure; that is an estimate, not a reading.
+
 ## What was not measured
 
-- **How much of the chip's time `audio()` takes.** It does about 26 64-bit multiplies per frame. foma says 64-bit
-  multiplication is fine; nobody has timed this on an FM-1.
+- Not every setting's load on the chip, nor hours of running. (`audio()` itself was read on an FM-1: see below.)
 - How long drawing the spectrum takes on the real screen (estimated from foma's 0.3 ms a row).
 - Anything about how it sounds, in the emulator or on the built-in speaker or headphones.
 
@@ -65,7 +72,7 @@ Read `docs/foma.md` ("Commands" and "When it goes wrong") first: it also covers 
 
 ## Not built yet
 
-Nothing: every item of the design page's roadmap is built. What is left is listening, tuning, and measuring the CPU on the chip.
+Nothing: every item of the design page's roadmap is built. What is left is listening, tuning, and long runs.
 See `docs/design.html`.
 
 ## License
