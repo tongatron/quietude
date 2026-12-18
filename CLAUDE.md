@@ -67,12 +67,13 @@ All of these are in the tests; a change is done when `tests/run.sh` and `./fm1 b
 | DC (mean of the output) | below -60 dBFS (now -79 dBFS or better) |
 | Headroom at full level | no sample on the rail in 10 min of brown mono; < 0.001 % of samples in the soft-clip knee |
 | Soft clip | monotonic, continuous, linear below 24575, never beyond +-32767 |
-| Textures (120 s each) | RMS of every texture and of every mix 0..100 % within 1 dB of `NOISE_RMS`; DC below -60 dBFS; left/right correlation < 0.2 (fan < 0.4: its hum is common); above the soft-clip knee < 0.25 % (a looser limit than the noise: drops and crackles are peaks); rain kurtosis > 4, fire > 3.5, sea swell > 6 dB, wind gusts > 1.5 dB, fan steady (< 1.5 dB, kurtosis < 3) |
+| Textures (120 s each) | RMS of every texture and of every mix 0..100 % within 1 dB of `NOISE_RMS`; DC below -60 dBFS; left/right correlation < 0.2 (fan, womb < 0.4: their hum and heartbeat are common); above the soft-clip knee < 0.25 % (a looser limit than the noise: drops and crackles are peaks); rain kurtosis > 4, fire > 3.5, sea swell > 6 dB, wind gusts > 1.5 dB, fan steady (< 1.5 dB, kurtosis < 3); stream kurtosis > 3.6 and steady (< 3 dB); womb > 50 % of its power below 250 Hz, beat moves the 20 ms envelope > 6 dB, regular; train envelope > 4 dB, regular, > 50 % below 250 Hz; crickets tonality > 12 dB in 3.8 .. 6 kHz and a moving envelope; thunder kurtosis > 3.2 and a rumble > 2.5 dB |
 | Tone | centre changes no sample; 100 Hz moves < 1 dB at every step; darkest step < -25 dB at 10 kHz; brightest +6.5..+8.5 dB at 10 kHz; steady in between; RMS within 1 dB of `NOISE_RMS` at colours 0/32/64/96/128 over the whole range (2 dB between the anchors); no DC |
 | Scenes | every factory scene valid, named, distinct; scene keys are white keys, one to one, left to right; empty and corrupt user slots are told apart |
 | Animations | stay inside the 240 x 64 band; the sine within 1 of 127 sin; fire hottest at the bottom, reaches the middle at full fuel, dies with none, lower with less |
 | Key lock | REC held 2 s toggles once per hold; a short press does nothing; correct across the `millis()` wrap; the same hold logic at 1 s for max bright (GLO) |
 | Night mode | HOME held 1 s toggles once per hold; a touch lights the screen exactly 5 s; correct across the 49-day `millis()` wrap |
+| Wake-up | each step waits exactly its hours and fires once; from nothing, the gain never goes down and has no jump (< 700 of 32768 in 100 ms), ends whole; the tone never goes down, ends at +6; a huge pass fires once; cancel stops it |
 | Sleep timer | each step runs exactly its minutes and fires once; the last minute's gain never rises and has no jump |
 | Screen analyser | a full-scale sine lights the right bar at 62 +-4; noise shows 0 / -3 / -6 dB/octave +-0.8 / 0.8 / 1.2 |
 | Build | `./fm1 build` passes, and its size / RAM report is read, not skimmed |
@@ -94,10 +95,11 @@ src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
 ARP screen        (main.c) audio() time per block against the 5805 us a block lasts: average, maximum, blocks too slow
-src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan), any height: the band or the whole screen; integer maths (tests/viz_test.c); main.c draws them, the pink home and the control toasts
+src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan, stream, womb heart, train, crickets, thunder), any height: the band or the whole screen; integer maths (tests/viz_test.c); main.c draws them, the pink home and the control toasts
 src/ui/keylock.[ch]    key lock: REC held 2 s (tests/keylock_test.c)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
-src/dsp/texture.[ch]   rain, sea, wind, fan, fire: Q8, matched to NOISE_RMS by texture_gain (measured)
+src/dsp/wakeup.[ch]    gentle wake-up (EDIT): 4..10 h after PLAY the sound returns from nothing, grows over 10 min, tone +6 steps; counts millis(); needs a sleep timer (tests/wakeup_test.c)
+src/dsp/texture.[ch]   rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder: Q8, matched to NOISE_RMS by texture_gain (measured)
 src/dsp/sleeptimer.[ch] sleep timer: steps, countdown, last-minute fade gain (tests/sleeptimer_test.c)
 src/dsp/noise.[ch]     xorshift32 white; Kellet pink (Q8); leaky-integrator brown; colour mix with level matching
 src/dsp/engine.[ch]    stereo pair, glides, DC blocker, mid/side width, soft clip, a tap for the spectrum
@@ -114,6 +116,9 @@ docs/                  design.html (Italian), foma.md
   avg 1457 us, max 1462; WIND, tone +50, colour 104: avg 1403, max 1461; FIRE, tone -10, colour 0: avg 1455, max 1461.
   0 slow blocks in 21639 + 13738 + 3734, of the 5805 us a block lasts (24-25 %). On a FM-1 with m-bootloader 2.4-395e6cc,
   flash 0x856014 (old). Not read: plain noise (no texture; ~half on the host), hours, battery.
+- **The five textures new in 0.9** (stream, womb, train, crickets, thunder) and the **wake-up** are measured on the computer and run in the emulator
+  (wake-up with hours shrunk to seconds), not read on the chip: on the host a block costs within 11 % of fire's, so ~24-27 % is an
+  expectation, not a reading. Not listened to on the FM-1.
 - Screen cost of the spectrum (a 64-row dirty band at ~12 frames a second) is estimated from foma's "0.3 ms a row", not
   measured.
 - foma's emulator plays the sound; it does not prove the chip's timing.

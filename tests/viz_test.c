@@ -70,5 +70,27 @@ int main(void) {
     for (int x = 0; x < VIZ_FW; x++) hm += half[(fh / 2) * VIZ_FW + x];
     CHECK(hm < mid, "h %d: less fuel does not mean a lower fire", h);
   }
+  /* the heart's pulse: two beats, each starting from nothing, in 0 .. 255, nothing between them, and no jumps */
+  int mx = 0, peak1 = 0, peak2 = 0, prev = viz_heart(849), worst = 0;
+  for (uint32_t ms = 0; ms < 850; ms++) {
+    int v = viz_heart(ms);
+    CHECK(v >= 0 && v <= 255, "heart(%u) = %d", (unsigned)ms, v);
+    if (v > mx) mx = v;
+    if (ms < 200 && v > peak1) peak1 = v;
+    if (ms >= 270 && ms < 500 && v > peak2) peak2 = v;
+    if (ms >= 520 || (ms > 260 && ms < 270)) CHECK(v == 0, "heart(%u) = %d, but it should be quiet between the beats", (unsigned)ms, v);
+    if (abs(v - prev) > worst) worst = abs(v - prev);
+    prev = v;
+  }
+  CHECK(mx == 255 && peak1 == 255, "the lub does not reach 255 (%d)", peak1);
+  CHECK(peak2 > 150 && peak2 < peak1, "the dub is %d, the lub %d", peak2, peak1);
+  CHECK(worst <= 6, "the pulse has a jump of %d in a millisecond", worst);
+  CHECK(viz_heart(0) == 0 && viz_heart(850) == 0 && viz_heart(851) == viz_heart(1), "the pulse does not repeat every 850 ms");
+  /* the integer square root, for the disc */
+  for (int v = 0; v <= 70000; v++) {
+    int r = viz_isqrt(v);
+    CHECK(r * r <= v && (r + 1) * (r + 1) > v, "isqrt(%d) = %d", v, r);
+  }
+  CHECK(viz_isqrt(-4) == 0 && viz_isqrt(1 << 30) == 32768, "isqrt at its ends");
   return checks_report("viz_test");
 }

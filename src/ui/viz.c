@@ -66,3 +66,40 @@ int viz_wave_y(int col, uint32_t t, int amp, int h) {
   int y = h / 2 - 2 + a / 128;
   return y < 2 ? 2 : y > h - 4 ? h - 4 : y;
 }
+
+int viz_heart(uint32_t ms) {
+  int s = (int)(ms % 850u);
+  if (s < 60) {
+    return s * 255 / 60;
+  }
+  if (s < 260) {
+    return (260 - s) * 255 / 200;
+  }
+  if (s >= 270 && s < 320) {
+    return (s - 270) * 170 / 50;
+  }
+  if (s >= 320 && s < 520) {
+    return (520 - s) * 170 / 200;
+  }
+  return 0;
+}
+
+int viz_isqrt(int v) {
+  int r = 0, bit = 1 << 30;
+  if (v < 0) {
+    return 0;
+  }
+  while (bit > v) {
+    bit >>= 2;
+  }
+  while (bit) {
+    if (v >= r + bit) {
+      v -= r + bit;
+      r = (r >> 1) + bit;
+    } else {
+      r >>= 1;
+    }
+    bit >>= 2;
+  }
+  return r;
+}

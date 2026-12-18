@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The maths of the screen's animations (fire, rain, wind, sea, fan): integer, no platform headers, so
+/* The maths of the screen's animations (fire, rain, wind, sea, fan, and the pulse of the heart): integer, no platform headers, so
  * tests/viz_test.c runs the very same file. Drawing is main.c's; loop() calls these, audio() never does. */
 #ifndef FRUSCIO_VIZ_H
 #define FRUSCIO_VIZ_H
@@ -34,5 +34,12 @@ void viz_drop_step(viz_drop_t *d, uint32_t *rng, int horizontal, int boost, int 
 
 /* Row of the sea's surface in column col (0 .. VIZ_COLS-1) at time t (frames), in a band h high; amp 0 .. h*5/8 is the swell. */
 int viz_wave_y(int col, uint32_t t, int amp, int h);
+
+/* The heart's pulse, 0 .. 255, at ms into a beat of 850 ms (the caller takes ms % 850): a strong lub at 60 ms and a
+ * softer dub at 320 ms, each dying away; 0 between the beats. Drives the womb's animation. */
+int viz_heart(uint32_t ms);
+
+/* floor(sqrt(v)) for 0 <= v <= 2^30, with no division and no float */
+int viz_isqrt(int v);
 
 #endif

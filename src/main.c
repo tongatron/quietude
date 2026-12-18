@@ -7,14 +7,14 @@
  *   KNOB2    stereo width: 0 mono .. 100 two independent noises
  *   KNOB3    level: 0 .. 100 (a trim; MASTER is the volume)
  *   SELECT   tone: -50 dark .. 0 .. +50 bright (a click is 5)
- *   PRESETS  texture: none, rain, sea, wind, fan, fire (mixed in with the noise)
+ *   PRESETS  texture: none, rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder (mixed in with the noise)
  *   ALGORITHM how much texture: 0 .. 100 (a click is 5)
  *   KEYS     the first eight white keys (F3 .. F4) play scenes: the factory's, or the user's after SEL
  *   SEL      switches between the factory's and the user's scenes
  *   SAVE     then a scene key: store the present sound in that user slot
  *   ARP      the audio load, measured on the chip: how long audio() takes against the 5805 us a block lasts
  *   FX       the picture: the texture's animation under the values -> the spectrum's bars -> the animation on the whole screen
- *            (fire, rain, sea, wind, fan; the grain of the noise without a texture). Any control that turns shows its name
+ *            (one for each texture; the grain of the noise without a texture). Any control that turns shows its name
  *            and value big for 1.5 s.
  *   GLO      held 1 s: max bright, for who sleeps with a light: a white screen with the timer big, every key and button lit;
  *            held again: back. It and night mode exclude each other.
@@ -22,12 +22,14 @@
  *   REC      held 2 s: lock the panel (MASTER still works); held again: unlock
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
+ *   EDIT     gentle wake-up: OFF, 4 .. 10 h after PLAY; the sound comes back from nothing, grows over 10 min and brightens
  *   MASTER   the FM-1's volume (the platform applies it; the screen shows it)
  *
  * The sound is src/dsp (integers, tested on a computer by tests/run.sh); the screen's spectrum is
  * src/ui; this file is only the panel and the screen. What it can call: platform/fm1.h. */
 #include "dsp/engine.h"
 #include "dsp/sleeptimer.h"
+#include "dsp/wakeup.h"
 #include "fm1.h"
 #include "ui/keylock.h"
 #include "ui/night.h"
@@ -44,14 +46,16 @@ typedef struct {
   uint8_t width;  /* 0 .. 100 */
   uint8_t level;  /* 0 .. 100 */
   uint8_t sleep; /* index into sleep_minutes; 0 = off */
-  uint8_t texture; /* TEX_NONE .. TEX_FIRE */
+  uint8_t texture; /* TEX_NONE .. TEX_THUNDER */
   uint8_t tex_amt; /* 0 .. 100 */
   int8_t tone;     /* -TONE_STEPS .. TONE_STEPS */
   scene_t user[SCENES]; /* the user's scenes; an unused one has colour SCENE_EMPTY */
+  uint8_t wake;         /* index into wake_hours; 0 = off. Last, in what was padding: a save from before still loads (its byte is checked) */
 } saved_t;
+typedef char saved_size_is_unchanged[sizeof(saved_t) == 60 ? 1 : -1];
 #define SAVED_MAGIC 0x46525304u /* "FRS" and a layout version */
 #define EMPTY_SCENE {SCENE_EMPTY, 100, 70, 0, 0, 0}
-#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50, 0, {EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE}}
+#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50, 0, {EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE}, 0}
 static saved_t saved = SAVED_DEFAULT;
 
 /* which scene is sounding as it was stored (-1: the settings were turned by hand), and which bank the keys read */
@@ -62,6 +66,7 @@ static int8_t save_armed; /* SAVE was pressed: the next scene key stores */
  * audio() reads the index once per block. A parameter that changes mid-block is just a block late, and
  * the engine glides to every new value, so nothing clicks. */
 static sleeptimer_t timer; /* loop() only */
+static wake_t wake;       /* loop() only */
 static night_t night;     /* loop() only */
 static keylock_t lock;    /* loop() only */
 static keylock_t bright;  /* loop() only: max bright, GLO held 1 s (the hold logic of the key lock) */
@@ -95,6 +100,11 @@ void audio(int32_t *out, uint32_t frames) {
 static int32_t level_gain_q15(int level) { return (level * level * 32768 + 5000) / 10000; } /* a squared curve: 50 is -12 dB */
 static int32_t width_q15(int width) { return (width * 32768 + 50) / 100; }
 
+static int8_t tone_now(void) { /* what the engine is asked: the tone set, brightened a little by the wake-up */
+  int t = saved.tone + wake_tone_steps(&wake);
+  return (int8_t)(t > TONE_STEPS ? TONE_STEPS : t);
+}
+
 static void publish(int32_t amp_q15) {
   engine_params_t *p = &pbuf[pidx ^ 1];
   p->colour = saved.colour;
@@ -102,13 +112,13 @@ static void publish(int32_t amp_q15) {
   p->gain_q15 = MUL15(level_gain_q15(saved.level), amp_q15);
   p->texture = saved.texture;
   p->texture_q15 = width_q15(saved.tex_amt);
-  p->tone = saved.tone;
+  p->tone = tone_now();
   pidx = (uint8_t)(pidx ^ 1);
 }
 
 static int params_differ(int32_t amp_q15) {
   const engine_params_t *p = &pbuf[pidx];
-  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15) || p->texture != saved.texture || p->texture_q15 != width_q15(saved.tex_amt) || p->tone != saved.tone;
+  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15) || p->texture != saved.texture || p->texture_q15 != width_q15(saved.tex_amt) || p->tone != tone_now();
 }
 
 /* ---- the screen: 240 x 240. Only what changed is drawn: sending a row costs ~0.3 ms. */
@@ -140,7 +150,7 @@ static void draw_value(int col, const char *label, int v) { /* four small column
   draw_centered(col * 60, 60, VALUE_Y, t, WHITE, FONT_SMALL);
 }
 
-static const char *const TEX_NAME[TEX_COUNT] = {"NO TEXTURE", "RAIN", "SEA", "WIND", "FAN", "FIRE"};
+static const char *const TEX_NAME[TEX_COUNT] = {"NO TEXTURE", "RAIN", "SEA", "WIND", "FAN", "FIRE", "STREAM", "WOMB", "TRAIN", "CRICKETS", "THUNDER"};
 
 /* The bottom row: the texture and how much of it on the left; the sleep timer on the right, "SLEEP 45 MIN"
  * when set and "SLEEP 12:30" counting down while it plays. */
@@ -157,6 +167,20 @@ static void draw_bottom(const sleeptimer_t *t, int play) {
   }
   s[i] = 0;
   text(8, SLEEP_Y, s, saved.texture != TEX_NONE ? ACCENT : DIM, FONT_SMALL);
+  if (wake.phase == WAKE_RISE || wake.phase == WAKE_ON) {
+    text(SCREEN_W - 8 - text_width("WAKING UP", FONT_SMALL), SLEEP_Y, "WAKING UP", ACCENT, FONT_SMALL);
+    return;
+  }
+  if (wake.phase == WAKE_WAIT && (!play || t->idx == 0)) { /* the sound is off (or has no sleep timer): count to the wake-up */
+    char w[20] = "WAKE ";
+    uint32_t m = (wake_left_s(&wake) + 59u) / 60u;
+    format_int(n, (int32_t)(m / 60));
+    int j = 5;
+    for (int k = 0; n[k]; k++) w[j++] = n[k];
+    w[j++] = ':', w[j++] = (char)('0' + (m % 60) / 10), w[j++] = (char)('0' + (m % 60) % 10), w[j] = 0;
+    text(SCREEN_W - 8 - text_width(w, FONT_SMALL), SLEEP_Y, w, ACCENT, FONT_SMALL);
+    return;
+  }
   if (t->idx == 0) {
     text(SCREEN_W - 8 - text_width("SLEEP OFF", FONT_SMALL), SLEEP_Y, "SLEEP OFF", DIM, FONT_SMALL);
     return;
@@ -196,6 +220,14 @@ static void draw_status(int play, int fade_pct, const sleeptimer_t *timer) {
   } else {
     text(8, STATUS_Y, play ? (fade_pct < 100 ? "FADING IN" : "PLAYING") : (fade_pct > 0 ? "FADING OUT" : "STOPPED"), play ? ACCENT : DIM, FONT_SMALL);
   }
+  if (saved.wake) { /* between the two: the wake-up that is set */
+    char w[12] = "WAKE ";
+    int j = 5;
+    format_int(n, wake_hours[saved.wake]);
+    for (int k = 0; n[k]; k++) w[j++] = n[k];
+    w[j++] = 'H', w[j] = 0;
+    text((SCREEN_W - text_width(w, FONT_SMALL)) / 2, STATUS_Y, w, DIM, FONT_SMALL);
+  }
   text(SCREEN_W - 8 - text_width(master, FONT_SMALL), STATUS_Y, master, DIM, FONT_SMALL);
   draw_bottom(timer, play);
 }
@@ -228,7 +260,7 @@ static void update_bars(int live) {
 /* ---- the picture (FX), three views: the animation of the texture under the values, the spectrum's bars under the
  * values, or the animation on the whole screen with only a line of text above and below. Drawn the same way as the
  * bars: only what moved. */
-#define FRUSCIO_VERSION "0.8"
+#define FRUSCIO_VERSION "0.9"
 #define FULL_Y 24 /* the whole-screen animation: rows 24 .. 215 */
 static int viz_y0 = BARS_BASE - VIZ_H, viz_h = VIZ_H;
 static uint8_t viz_reset = 1, viz_blank = 1;
@@ -239,6 +271,9 @@ static uint16_t fire_pal[16];
 static viz_drop_t drops[VIZ_DROPS_MAX];
 static int16_t sea_y[VIZ_COLS];
 static uint8_t fan_phase, grain_x[120], grain_y[120];
+static int16_t womb_w[VIZ_HMAX]; /* the half width drawn on each row of the heart's disc */
+static uint8_t train_off, bolt_on;
+static int16_t bolt_x[9];
 
 static void view_geometry(void) {
   viz_y0 = view == VIEW_FULL ? FULL_Y : BARS_BASE - VIZ_H;
@@ -280,7 +315,9 @@ static void viz_update(int live) {
     rect(0, viz_y0, VIZ_W, viz_h, BLACK);
     viz_reset = 0, viz_blank = 0, viz_tex_drawn = (int8_t)tex;
     for (int i = 0; i < VIZ_FW * VIZ_FHMAX; i++) fire_heat[i] = fire_shown[i] = 0;
-    for (int i = 0; i < VIZ_DROPS_MAX; i++) viz_drop_init(&drops[i], &viz_rng, tex == TEX_WIND, viz_h);
+    for (int i = 0; i < VIZ_DROPS_MAX; i++) viz_drop_init(&drops[i], &viz_rng, tex == TEX_WIND || tex == TEX_STREAM, viz_h);
+    for (int i = 0; i < VIZ_HMAX; i++) womb_w[i] = 0;
+    bolt_on = 0;
     for (int i = 0; i < VIZ_COLS; i++) sea_y[i] = (int16_t)viz_h;
     for (int i = 0; i < 120; i++) grain_x[i] = grain_y[i] = 0;
     for (int c = 0; c < 16; c++) {
@@ -303,22 +340,67 @@ static void viz_update(int live) {
         }
       }
     }
-  } else if (tex == TEX_RAIN) {
+  } else if (tex == TEX_RAIN || tex == TEX_THUNDER) {
     int w = big ? 3 : 2;
+    if (bolt_on) { /* last frame's lightning goes */
+      for (int i = 0; i < 8; i++) line(bolt_x[i], viz_y0 + i * viz_h / 8, bolt_x[i + 1], viz_y0 + (i + 1) * viz_h / 8, BLACK);
+      bolt_on--;
+    }
     for (int i = 0; i < nmax; i++) {
       vrect(drops[i].x, drops[i].y, w, drops[i].len, BLACK);
       if (i < ndrops) {
         viz_drop_step(&drops[i], &viz_rng, 0, amt / 25, viz_h);
-        vrect(drops[i].x, drops[i].y, w, drops[i].len, RGB(130, 180, 255));
+        vrect(drops[i].x, drops[i].y, w, drops[i].len, tex == TEX_THUNDER ? RGB(95, 125, 185) : RGB(130, 180, 255));
       }
     }
-  } else if (tex == TEX_WIND) {
-    int boost = amt / 16 + ((viz_sin(viz_t * 3) + 127) >> 6); /* it gusts */
+    if (tex == TEX_THUNDER && !bolt_on && viz_rand(&viz_rng) % 60u == 0) { /* now and then a jagged bolt, for two frames */
+      bolt_x[0] = (int16_t)(40 + viz_rand(&viz_rng) % 160u);
+      for (int i = 1; i < 9; i++) bolt_x[i] = (int16_t)(bolt_x[i - 1] + (int)(viz_rand(&viz_rng) % 31u) - 15);
+      for (int i = 0; i < 8; i++) line(bolt_x[i], viz_y0 + i * viz_h / 8, bolt_x[i + 1], viz_y0 + (i + 1) * viz_h / 8, RGB(255, 255, 230));
+      bolt_on = 2;
+    }
+  } else if (tex == TEX_WIND || tex == TEX_STREAM) {
+    int boost = tex == TEX_STREAM ? 1 + amt / 40 : amt / 16 + ((viz_sin(viz_t * 3) + 127) >> 6); /* the wind gusts, the stream runs steadily */
+    int th = tex == TEX_STREAM ? (big ? 3 : 2) : (big ? 2 : 1);
     for (int i = 0; i < nmax; i++) {
-      vrect(drops[i].x, drops[i].y, drops[i].len, big ? 2 : 1, BLACK);
+      vrect(drops[i].x, drops[i].y, drops[i].len, th, BLACK);
       if (i < ndrops) {
         viz_drop_step(&drops[i], &viz_rng, 1, boost, viz_h);
-        vrect(drops[i].x, drops[i].y, drops[i].len, big ? 2 : 1, RGB(205, 215, 225));
+        vrect(drops[i].x, drops[i].y, drops[i].len, th, tex == TEX_STREAM ? RGB(80, 185, 215) : RGB(205, 215, 225));
+      }
+    }
+  } else if (tex == TEX_WOMB) { /* a disc that swells with each heartbeat: only the rows whose width changed are drawn */
+    int rmax = viz_h / 2 - 2, rmin = rmax * 6 / 10, cy = viz_h / 2;
+    int r = rmin + (rmax - rmin) * viz_heart(millis()) / 255;
+    for (int dy = -rmax; dy <= rmax; dy++) {
+      int wd = dy > r || -dy > r ? 0 : viz_isqrt(r * r - dy * dy), old = womb_w[cy + dy];
+      if (wd == old) {
+        continue;
+      }
+      uint16_t c = wd > old ? RGB(235, 90, 125) : BLACK;
+      int a = wd > old ? old : wd, b = wd > old ? wd : old; /* the part that appears or goes */
+      vrect(120 - b, cy + dy, b - a, 1, c);
+      vrect(120 + a, cy + dy, b - a, 1, c);
+      womb_w[cy + dy] = (int16_t)wd;
+    }
+  } else if (tex == TEX_TRAIN) { /* the sleepers go by under two rails */
+    int step = 4 + amt / 12, th = viz_h / 2, y0 = viz_h / 4;
+    for (int k = 0; k < 6; k++) vrect(train_off + k * 48, y0, 8, th, BLACK);
+    train_off = (uint8_t)((train_off + 48 - step) % 48);
+    for (int k = 0; k < 6; k++) vrect(train_off + k * 48, y0, 8, th, RGB(120, 85, 60));
+    vrect(0, viz_h * 3 / 8, VIZ_W, 3, RGB(190, 195, 205));
+    vrect(0, viz_h * 5 / 8, VIZ_W, 3, RGB(190, 195, 205));
+  } else if (tex == TEX_CRICKETS) { /* fireflies: each dot stays a while, then lights somewhere else */
+    int dots = (10 + amt * 20 / 100) * (big ? 3 : 1);
+    for (int i = 0; i < 120; i++) {
+      if (i >= dots) {
+        vrect(grain_x[i], grain_y[i], 3, 3, BLACK);
+        continue;
+      }
+      if (((viz_t + (uint32_t)i * 7u) & 15u) == 0) {
+        vrect(grain_x[i], grain_y[i], 3, 3, BLACK);
+        grain_x[i] = (uint8_t)(viz_rand(&viz_rng) % (VIZ_W - 3)), grain_y[i] = (uint8_t)(viz_rand(&viz_rng) % (uint32_t)(viz_h - 3));
+        vrect(grain_x[i], grain_y[i], 3, 3, RGB(205, 235, 90));
       }
     }
   } else if (tex == TEX_SEA) {
@@ -430,7 +512,7 @@ static void stats_line(int row, const char *label, uint32_t a, const char *mid, 
 
 /* The toast: while a control turns, what it is and its value, big, in the place of the four small values (on the
  * whole-screen view, in the top line). It goes after TOAST_MS. */
-enum { T_NONE, T_COLOUR, T_WIDTH, T_LEVEL, T_SLEEP, T_TONE, T_TEX, T_AMT };
+enum { T_NONE, T_COLOUR, T_WIDTH, T_LEVEL, T_SLEEP, T_TONE, T_TEX, T_AMT, T_WAKE };
 #define TOAST_MS 1500u
 static uint8_t toast_ctl;
 static uint32_t toast_at;
@@ -464,6 +546,14 @@ static void toast_text(char *label, char *value) {
   case T_TONE: cat(label, &i, "SELECT  TONE"), cat_int(value, &j, 5 * saved.tone, 1); break;
   case T_TEX: cat(label, &i, "PRESETS  TEXTURE"), cat(value, &j, TEX_NAME[saved.texture]); break;
   case T_AMT: cat(label, &i, "ALGORITHM  AMOUNT"), cat_int(value, &j, saved.tex_amt, 0), cat(value, &j, "%"); break;
+  case T_WAKE:
+    cat(label, &i, "EDIT  WAKE UP");
+    if (saved.wake == 0) {
+      cat(value, &j, "OFF");
+    } else {
+      cat_int(value, &j, wake_hours[saved.wake], 0), cat(value, &j, " H");
+    }
+    break;
   default: break;
   }
 }
@@ -601,7 +691,11 @@ void setup(void) {
       scene_clear(&saved.user[i]); /* one bad slot does not cost the others */
     }
   }
+  if (saved.wake >= WAKE_STEPS) {
+    saved.wake = 0; /* a save from before had padding here */
+  }
   sleeptimer_arm(&timer, saved.sleep);
+  wake_init(&wake);
   engine_init(&eng, micros() ^ 0x5EED1234u);
   publish(0);
   pbuf[pidx ^ 1] = pbuf[pidx]; /* both buffers start the same */
@@ -664,10 +758,27 @@ void loop(void) {
 
   /* panel */
   if (btn_p(BTN_PLAY)) {
-    play = !play;
-    if (play) {
-      sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
+    if (wake.phase == WAKE_RISE || wake.phase == WAKE_ON) {
+      play = 0; /* it woke you: PLAY stops it */
+      wake_cancel(&wake);
+    } else {
+      play = !play;
+      if (play) {
+        sleeptimer_arm(&timer, saved.sleep); /* every start runs the timer from the full time */
+        wake_start(&wake, saved.wake);       /* and the wake-up counts from here */
+      } else {
+        wake_cancel(&wake); /* stopped by hand: no wake-up */
+      }
     }
+    drawn_sleep = -99;
+  }
+  if (btn_p(BTN_EDIT)) { /* the gentle wake-up: OFF, 4 .. 10 h */
+    saved.wake = (uint8_t)((saved.wake + 1) % WAKE_STEPS);
+    if (wake.phase == WAKE_WAIT || (play && wake.phase == WAKE_OFF)) {
+      wake_start(&wake, saved.wake); /* counts from now */
+    }
+    toast(T_WAKE, now);
+    dirty = 1, changed_at = now;
   }
   if (btn_p(BTN_FX)) { /* the animation under the values -> the bars -> the animation on the whole screen */
     view = (uint8_t)((view + 1) % VIEWS);
@@ -802,12 +913,20 @@ void loop(void) {
   if (play && sleeptimer_tick(&timer, raw_dt)) {
     play = 0; /* the time is up: the last minute has already brought the sound to nothing */
   }
+  if (wake_tick(&wake, raw_dt)) {
+    if (play) {
+      wake_cancel(&wake); /* it never stopped (no sleep timer): there is nothing to bring back */
+    } else {
+      play = 1; /* the wake-up: the sound comes back from nothing, with no sleep timer */
+      sleeptimer_arm(&timer, 0);
+    }
+  }
   /* lights: off at night; all of them in max bright; else the buttons that do something */
   {
     static int8_t bg_was = -1;
     int blink = (now >> 9) & 1, fast = (now >> 7) & 1, dark = night.on && !bright.on && !night_lit(&night, now); /* night mode: dark, but lit with the screen while a touch wakes it */
     for (int b = 0; b < BTN_COUNT; b++) {
-      int on = b == BTN_PLAY ? (play || blink) : b == BTN_SAVE ? (!save_armed || fast) : b == BTN_REC ? (!lock.on || blink) : b == BTN_FX || b == BTN_ARP || b == BTN_SEL || b == BTN_HOME || b == BTN_GLO;
+      int on = b == BTN_PLAY ? (play || blink) : b == BTN_SAVE ? (!save_armed || fast) : b == BTN_REC ? (!lock.on || blink) : b == BTN_FX || b == BTN_ARP || b == BTN_SEL || b == BTN_HOME || b == BTN_GLO || b == BTN_EDIT;
       led_button(b, bright.on || (!dark && on));
     }
     if (bright.on) {
@@ -832,7 +951,7 @@ void loop(void) {
   } else if (!play && fade > 0) {
     fade = fade - (int32_t)dt * FADE_STEP < 0 ? 0 : fade - (int32_t)dt * FADE_STEP;
   }
-  int32_t amp = MUL15(MUL15(fade >> 10, fade >> 10), sleeptimer_gain_q15(&timer));
+  int32_t amp = MUL15(MUL15(fade >> 10, fade >> 10), MUL15(sleeptimer_gain_q15(&timer), wake_gain_q15(&wake)));
   if (params_differ(amp)) {
     publish(amp);
   }
@@ -881,8 +1000,10 @@ void loop(void) {
   /* screen: status when it changes, the spectrum at ~12 frames a second while there is sound to show */
   int fade_pct = (int)(fade >> 10) * 100 / 32768, master = (int)(master_knob() >> 3);
   int sleep_shown = timer.idx == 0 ? -1 : play ? (int)sleeptimer_left_s(&timer) : -2 - timer.idx;
-  if (screen_lit && (fade_pct != drawn_fade || master != drawn_master || sleep_shown != drawn_sleep)) {
-    drawn_fade = fade_pct, drawn_master = master, drawn_sleep = sleep_shown;
+  int wake_shown = (saved.wake << 20) | (wake.phase << 16) | (wake.phase == WAKE_WAIT ? (int)((wake_left_s(&wake) + 59u) / 60u) : 0); /* what the wake-up shows: its setting, phase, minutes */
+  static int drawn_wake = -1;
+  if (screen_lit && (fade_pct != drawn_fade || master != drawn_master || sleep_shown != drawn_sleep || wake_shown != drawn_wake)) {
+    drawn_fade = fade_pct, drawn_master = master, drawn_sleep = sleep_shown, drawn_wake = wake_shown;
     draw_status(play, fade_pct, &timer);
   }
   if (stats_on && screen_lit && now - stats_at >= 500) {

@@ -4,7 +4,7 @@
 
 <h1 align="center">Fruscio</h1>
 
-<p align="center"><b>A white noise machine for the M-VAVE FM-1.</b><br>White, pink and brown noise, rain, sea, wind, fan and fire, made live: nothing loops.</p>
+<p align="center"><b>A white noise machine for the M-VAVE FM-1.</b><br>White, pink and brown noise and ten natural textures, made live: nothing loops.</p>
 
 <p align="center">
   <a href="https://github.com/tongatron/FM1-whitenoise/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/FM1-whitenoise?label=release" alt="Latest release"></a>
@@ -60,7 +60,7 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 
 ## Install
 
-1. Download `fruscio-0.8.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
+1. Download `fruscio-0.9.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/FM1-whitenoise/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
    [the browser installer](https://fm1-whitenoise.tongatron.org/emulator/#install).
@@ -82,7 +82,8 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 | **KNOB3** | level |
 | **KNOB4** | sleep timer: off, 15, 30, 45, 60, 90, 120, 180 minutes; the last minute fades out |
 | **SELECT** | tone: −50 dark to +50 bright |
-| **PRESETS** | texture: none, rain, sea, wind, fan, fire |
+| **PRESETS** | texture: none, rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder |
+| **EDIT** | gentle wake-up: off, 4 to 10 hours after PLAY; the sound comes back from nothing and grows over 10 minutes (needs a sleep timer) |
 | **ALGORITHM** | texture amount, 0 to 100 % |
 | **White keys F3–F4** | eight scenes: white, pink, brown, rain, sea, wind, fan, fire |
 | **SEL** | factory scenes or your own eight |
@@ -112,7 +113,7 @@ press **Switch on**, then **PLAY**. The keys `Z X C V B N M ,` play the scenes.
 | **Audio load on a real FM-1** (ARP screen, texture 85 % + tone) | **24–25 % of each 5.8 ms block, 0 of 39 111 blocks late** | under 100 % |
 | Size | code 65 of 567 KiB, RAM 19 of 96 KiB | |
 
-About 91 000 automated checks run on the computer (`tests/run.sh`), on the very C files the FM-1 runs, also under
+About 2 million automated checks run on the computer (`tests/run.sh`), on the very C files the FM-1 runs, also under
 the undefined-behaviour sanitizer and with floating point forbidden. Not measured yet: a whole night, the battery, the
 screen's drawing time on the chip, the newer flash variant.
 
@@ -141,7 +142,7 @@ what "done" means, how the level matching is calibrated.
 ## Releases
 
 Each version is a [GitHub release](https://github.com/tongatron/FM1-whitenoise/releases) with its `.fwsc` package
-attached. The package identity is `FM-1_95` and the minor version's last digit (0.8 is `FM-1_958`).
+attached. The package identity is `FM-1_95` and the minor version's last digit (0.9 is `FM-1_959`).
 
 ## Licence
 

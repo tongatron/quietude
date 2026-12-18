@@ -14,7 +14,7 @@ typedef struct {
   uint8_t colour;  /* 0 .. 128, or SCENE_EMPTY for an unused user slot */
   uint8_t width;   /* 0 .. 100 */
   uint8_t level;   /* 0 .. 100 */
-  uint8_t texture; /* TEX_NONE .. TEX_FIRE */
+  uint8_t texture; /* TEX_NONE .. TEX_THUNDER */
   uint8_t tex_amt; /* 0 .. 100 */
   int8_t tone;     /* -TONE_STEPS .. TONE_STEPS */
 } scene_t;

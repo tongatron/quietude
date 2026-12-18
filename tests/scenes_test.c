@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "check.h"
+#include "dsp/texture.h"
 #include "ui/scenes.h"
 
 int main(void) {
@@ -42,7 +43,7 @@ int main(void) {
   bad[0].colour = 129;
   bad[1].width = 101;
   bad[2].level = 101;
-  bad[3].texture = 6;
+  bad[3].texture = TEX_COUNT; /* the first one that does not exist */
   bad[4].tex_amt = 101;
   bad[5].tone = 11;
   for (int i = 0; i < 6; i++) CHECK(!scene_valid(&bad[i]), "corrupt scene %d was accepted", i);

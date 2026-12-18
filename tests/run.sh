@@ -54,6 +54,9 @@ $CC $CFLAGS tests/texture_test.c src/dsp/texture.c src/dsp/noise.c src/dsp/tone.
 # 5. The sleep timer.
 $CC $CFLAGS tests/sleeptimer_test.c src/dsp/sleeptimer.c -o "$OUT/sleeptimer_test"
 "$OUT/sleeptimer_test"
+# 5b. The gentle wake-up.
+$CC $CFLAGS tests/wakeup_test.c src/dsp/wakeup.c -o "$OUT/wakeup_test"
+"$OUT/wakeup_test"
 # 6. The tone control.
 $CC $CFLAGS tests/tone_test.c src/dsp/tone.c src/dsp/texture.c src/dsp/noise.c src/dsp/engine.c -lm -o "$OUT/tone_test"
 "$OUT/tone_test"

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fruscio: a white noise machine for the M-VAVE FM-1</title>
-<meta name="description" content="Fruscio is open firmware that turns the M-VAVE FM-1 pocket synth into a bedside white noise machine: white, pink and brown noise made live, rain, sea, wind, fan and fire, a sleep timer, scenes, night mode and animated screens. Try it in the browser emulator and install it.">
+<meta name="description" content="Fruscio is open firmware that turns the M-VAVE FM-1 pocket synth into a bedside white noise machine: white, pink and brown noise made live, ten natural textures, a sleep timer, scenes, night mode and animated screens. Try it in the browser emulator and install it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -72,12 +72,12 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <main class="page">
 
 <header>
- <p><span class="label">Firmware 0.8</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
+ <p><span class="label">Firmware 0.9</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
  <h1>Fruscio turns the FM-1 into a white noise machine</h1>
- <p class="lead">Fruscio (Italian for “rustle”) is open firmware for the M-VAVE FM-1 pocket synthesizer. It plays white, pink and brown noise and five natural textures, generated live as you listen: nothing is a recording, so nothing ever loops. A sleep timer fades it out while you fall asleep, and the screen shows an animation of the sound.</p>
+ <p class="lead">Fruscio (Italian for “rustle”) is open firmware for the M-VAVE FM-1 pocket synthesizer. It plays white, pink and brown noise and ten natural textures, generated live as you listen: nothing is a recording, so nothing ever loops. A sleep timer fades it out while you fall asleep, and the screen shows an animation of the sound.</p>
  <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Try it here in the browser, then install it with M-Flasher.</p>
  <div class="cta">
-  <a class="btn primary big" href="#install">Download 0.8</a>
+  <a class="btn primary big" href="#install">Download 0.9</a>
   <a class="btn big" href="https://github.com/tongatron/FM1-whitenoise">Source on GitHub</a>
   <a class="btn big" href="https://tongatron.org">tongatron.org</a>
  </div>
@@ -105,11 +105,12 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <h2>What it does</h2>
  <div class="feat">
   <div><h3>Noise of every colour</h3><p>White, pink and brown, and every shade between them on one knob. The level stays the same whatever the colour, so turning it never makes it louder or quieter.</p></div>
-  <div><h3>Five textures</h3><p>Rain, sea, wind, fan and fire, synthesised live and mixed with the noise in any amount. Rain patters, the sea swells, wind gusts, the fan hums, the fire crackles.</p></div>
+  <div><h3>Ten textures</h3><p>Rain, sea, wind, fan, fire, a stream, a heartbeat in the womb, a train, crickets and distant thunder, synthesised live and mixed with the noise in any amount. Rain patters, the sea swells, wind gusts, the fan hums, the fire crackles, the stream babbles, the womb beats about 70 a minute, the train clacks over the joints, crickets chirp, thunder rumbles far away.</p></div>
   <div><h3>Never loops</h3><p>Everything is generated as it plays. A recorded loop repeats every few seconds or minutes and the ear learns it; this does not repeat in a night.</p></div>
   <div><h3>Tone</h3><p>From dark to bright in 21 steps: a filter takes the edge off, or a shelf brings air in. The level stays within 1 dB.</p></div>
   <div><h3>Stereo width</h3><p>From mono to two independent noises, left and right, for headphones.</p></div>
   <div><h3>Sleep timer</h3><p>15 minutes to 3 hours. The countdown shows on screen; in the last minute the sound fades slowly to nothing and stops.</p></div>
+  <div><h3>Gentle wake-up</h3><p>Choose 4 to 10 hours: after that time the sound comes back by itself, from nothing, grows over ten minutes and brightens a little. It uses the FM-1&#39;s own clock, so it needs nothing else.</p></div>
   <div><h3>Scenes</h3><p>Eight ready sounds on the first eight white keys (white, pink, brown, rain, sea, wind, fan, fire), and eight slots of your own.</p></div>
   <div><h3>Night mode</h3><p>The screen goes black and the lights go out; a touch of any control lights the screen and the buttons for 5 seconds, so you see where to press.</p></div>
   <div><h3>Max bright</h3><p>For those who sleep with a light on: a white screen with the timer in big figures, and every key and button lit.</p></div>
@@ -165,6 +166,14 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
     <li>In the last minute the sound fades out, then stops by itself.</li>
    </ol>
    <p class="small">Turning KNOB4 while it plays restarts the count from the new time. Stopping and starting PLAY restarts it too.</p>
+   <h3>Gentle wake-up</h3>
+   <ol>
+    <li>Press <b>EDIT</b> to choose the time: 4 to 10 hours (shown between PLAYING and MASTER, for example “WAKE 7H”).</li>
+    <li>Choose a sleep timer too, then press <b>PLAY</b>: both start together.</li>
+    <li>The sleep timer stops the sound; the bottom right then counts down to the wake-up (“WAKE 6:41”).</li>
+    <li>At the time, the sound comes back from nothing and grows over 10 minutes, a little brighter. The screen says WAKING UP. Press <b>PLAY</b> to stop it.</li>
+   </ol>
+   <p class="small">It needs a sleep timer: with none the sound never stopped, so there is nothing to bring back. Stopping by hand with PLAY cancels it. It counts the FM-1&#39;s own time, so keep the FM-1 powered all night.</p>
    <h3>Scenes and saving</h3>
    <ul>
     <li>The first eight white keys (F3 to F4) play the eight factory scenes. Their lights show which one plays.</li>
@@ -182,8 +191,9 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
     <tr><td>KNOB2</td><td>Stereo width</td><td>0 mono to 100 two independent noises</td></tr>
     <tr><td>KNOB3</td><td>Level</td><td>fine level, 0 to 100</td></tr>
     <tr><td>KNOB4</td><td>Sleep timer</td><td>off, 15, 30, 45, 60, 90, 120, 180 minutes</td></tr>
+    <tr><td>EDIT</td><td>Wake-up</td><td>off, 4, 5, 6, 7, 8, 9, 10 hours after PLAY: the sound returns from nothing and grows over 10 minutes. Press to go to the next</td></tr>
     <tr><td>SELECT</td><td>Tone</td><td>−50 dark to +50 bright, 0 changes nothing</td></tr>
-    <tr><td>PRESETS</td><td>Texture</td><td>none, rain, sea, wind, fan, fire</td></tr>
+    <tr><td>PRESETS</td><td>Texture</td><td>none, rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder</td></tr>
     <tr><td>ALGORITHM</td><td>Texture amount</td><td>0 only the noise to 100 only the texture</td></tr>
     <tr><td>White keys F3–F4</td><td>Scenes</td><td>eight factory or eight of yours</td></tr>
     <tr><td>SEL</td><td>Scene bank</td><td>factory or yours</td></tr>
@@ -233,7 +243,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
    <ul>
     <li>Built on <a href="https://github.com/konsumer/foma">foma</a>, an open FM-1 firmware framework with a browser emulator and a Docker toolchain.</li>
     <li>The audio interrupt does only one thing: render the engine. The panel and the screen run in the main loop, which hands new settings to the audio through a double buffer.</li>
-    <li>The DSP and the screen maths are plain C99 with no platform headers, so the very same files run in host tests: about 91 000 automated checks of spectrum, level, DC, headroom, textures, tone, timer, scenes, night mode, key lock and animations.</li>
+    <li>The DSP and the screen maths are plain C99 with no platform headers, so the very same files run in host tests: about 2 million automated checks of spectrum, level, DC, headroom, textures, tone, timer, scenes, night mode, key lock and animations.</li>
     <li>The screen redraws only the rows that change.</li>
     <li>License: GPL-3.0-only, like foma.</li>
    </ul>
@@ -245,13 +255,13 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <h2>Install</h2>
  <div class="install">
   <div class="warn"><b>Read this first.</b> Fruscio has been tested on one FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, flash chip <code>0x856014 (old)</code>, 1 MiB. It has not been tried on FM-1 units with the newer flash. You install it at your own risk. Back up your FM-1 and make sure you know how to go back to the official firmware (V15) first.</div>
-  <p><a class="btn primary big" href="/download/fruscio-0.8.fwsc" download>Download fruscio-0.8.fwsc</a></p>
-  <p class="small">Version 0.8 · identity FM-1_958 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions on GitHub</a></p>
+  <p><a class="btn primary big" href="/download/fruscio-0.9.fwsc" download>Download fruscio-0.9.fwsc</a></p>
+  <p class="small">Version 0.9 · identity FM-1_959 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions on GitHub</a></p>
   <h3>With M-Flasher</h3>
   <ol>
    <li>Download the file above.</li>
    <li>Connect the FM-1 to the computer with a USB cable and open M-Flasher.</li>
-   <li>Choose <code>fruscio-0.8.fwsc</code> and confirm.</li>
+   <li>Choose <code>fruscio-0.9.fwsc</code> and confirm.</li>
    <li>Wait until it finishes, without unplugging or switching off. The FM-1 restarts by itself.</li>
   </ol>
   <p class="small">These M-Flasher steps are generic: its own documentation was not found. The <code>.fwsc</code> format is the one the other FM-1 flashers use.</p>
@@ -268,6 +278,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
   <tr><td>Noise, textures, tone, width, level</td><td class="ok">done</td><td>measured on the computer; listened to on a real FM-1</td></tr>
   <tr><td>Sleep timer, scenes, night mode, key lock</td><td class="ok">done</td><td>tested on the computer and in the emulator; timer used on a real FM-1</td></tr>
   <tr><td>Animated screens, pink home, control toasts, max bright, button lights</td><td class="ok">done</td><td>new in 0.4 to 0.6; tested in the emulator, not yet on the FM-1</td></tr>
+  <tr><td>Stream, womb, train, crickets, thunder; gentle wake-up</td><td class="unk">new in 0.9</td><td>measured on the computer (level, spectrum, character, timing) and run in the emulator; not yet listened to on the FM-1, and the CPU of the new textures is not read on the chip (on the computer they cost about the same as fire)</td></tr>
   <tr><td>Runs on a real FM-1</td><td class="ok">yes</td><td>one unit, old flash variant</td></tr>
   <tr><td>CPU load on the chip</td><td class="ok">measured</td><td>24–25 % of each audio block in three heavy settings</td></tr>
   <tr><td>Newer flash variant</td><td class="unk">not tried</td><td></td></tr>

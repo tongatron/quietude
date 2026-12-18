@@ -4,7 +4,7 @@
 #define MUL15(a, b) ((int32_t)(((int64_t)(a) * (int64_t)(b) + 16384) >> 15))
 
 /* Measured by `tests/run.sh --calibrate`: Q15 gains that bring each raw texture to NOISE_RMS. */
-const int32_t texture_gain[TEX_COUNT] = {32768, 70690, 153593, 151306, 21490, 77729};
+const int32_t texture_gain[TEX_COUNT] = {32768, 70690, 153593, 151306, 21490, 77729, 39674, 102259, 57382, 70498, 54358};
 
 /* A one-pole low-pass on a Q8 state: a is Q15, 32768 passes everything. */
 static int32_t lp(int32_t *s, int32_t x, int32_t a) {
@@ -28,6 +28,15 @@ void texture_init(texture_t *t, uint32_t seed) {
   t->gust = 16384;
   t->gust_to = 16384;
   t->until = 1;
+  t->fq[0] = t->fq[1] = 4000;
+  t->beat = 0, t->cycle = 37000, t->hit = 0;
+  t->thump = t->thump_env = t->thump_dc = 0;
+  for (int i = 0; i < TEX_CRICKET_N; i++) {
+    t->cr_ph[i] = 0, t->cr_g[i] = 0, t->cr_on[i] = 0, t->cr_n[i] = 0;
+    t->cr_t[i] = 2000u + (uint32_t)i * 9000u; /* they do not start together */
+  }
+  t->boom = t->boom_pk = 0;
+  t->boom_wait = 352800; /* the first thunder after 8 s, so it is heard */
 }
 
 /* Triangle of a 32-bit phase, 0 .. 32767. */
@@ -51,6 +60,79 @@ static void advance(texture_t *t, int kind) {
   if (kind == TEX_FAN) {
     t->inc = 9740000u + (uint32_t)t->gust * 24; /* about 100 Hz, wandering a few Hz */
   }
+  t->hit = 0;
+  if (kind == TEX_WOMB) { /* a heartbeat about 70 a minute: lub, and dub 0.27 s later */
+    if (++t->beat >= t->cycle) {
+      t->beat = 0;
+      t->cycle = 35000 + (rnd(&t->g[0]) >> 3); /* 0.79 .. 0.89 s: never quite a metronome */
+    }
+    if (t->beat == 0 || t->beat == 12000) {
+      t->thump_env = t->beat == 0 ? 32767 : 21000;
+      t->ph = 0x40000000u; /* the tone starts at its zero */
+    }
+    t->ph += 4382750u; /* 45 Hz */
+    t->thump_env -= t->thump_env >> 11;
+    int32_t tone = MUL15(tri(t->ph) - 16384, t->thump_env);
+    t->thump += MUL15(tone - t->thump, 2500); /* rounds the triangle's corners off */
+    t->thump_dc += (t->thump * 256 - t->thump_dc + 256) >> 9; /* Q8, rounded: a decaying tone is not centred, take its mean out */
+  }
+  if (kind == TEX_TRAIN) { /* the wheels of a car over a rail joint: ta-dum, ... ta-dum, about once a second */
+    if (++t->beat >= t->cycle) {
+      t->beat = 0;
+      t->cycle = 40000 + ((uint32_t)t->gust >> 3); /* the speed drifts a little with the gust */
+    }
+    t->hit = t->beat == 0 || t->beat == 20000 ? 32767 : t->beat == 5500 || t->beat == 25500 ? 24000 : 0;
+  }
+  if (kind == TEX_CRICKETS) { /* each chirps 3 or 4 pulses of 14 ms, 29 a second, then rests 0.3 .. 1.4 s */
+    static const uint32_t INC[TEX_CRICKET_N] = {418783345u, 477218335u, 448000840u, 506435830u}; /* 4.3, 4.9 | 4.6, 5.2 kHz */
+    for (int i = 0; i < TEX_CRICKET_N; i++) {
+      t->cr_ph[i] += INC[i];
+      if (t->cr_t[i]-- == 0) {
+        if (t->cr_on[i]) {
+          t->cr_on[i] = 0, t->cr_t[i] = 900;
+        } else if (t->cr_n[i] > 0) {
+          t->cr_on[i] = 1, t->cr_t[i] = 600, t->cr_n[i]--;
+        } else {
+          uint32_t r = rnd(&t->g[i & 1]);
+          t->cr_t[i] = 13000u + r + (r >> 1);
+          t->cr_n[i] = (uint8_t)(3 + (r & 1));
+        }
+      }
+      t->cr_g[i] += ((t->cr_on[i] ? 32767 : 0) - t->cr_g[i]) >> 6; /* 1.5 ms edges: no clicks */
+    }
+  }
+  if (kind == TEX_THUNDER) { /* a far rumble every 20 .. 60 s: rises in 0.2 s, dies away over seconds */
+    if (t->boom_wait-- == 0) {
+      uint32_t r = rnd(&t->g[0]);
+      t->boom_pk = 14000 + (int32_t)(r >> 1);
+      t->boom_wait = 882000u + r * 54u;
+    }
+    if (t->boom_pk) {
+      t->boom += (t->boom_pk - t->boom) >> 13;
+      if (t->boom >= t->boom_pk - (t->boom_pk >> 4)) {
+        t->boom_pk = 0;
+      }
+    } else {
+      t->boom -= t->boom >> 17;
+    }
+  }
+}
+
+/* The steady hiss and the drops of rain: on s[0], s[1] and env, for TEX_RAIN and TEX_THUNDER */
+static int32_t rain(texture_t *t, int c, int32_t x) {
+  noise_gen_t *g = &t->g[c];
+  int32_t *s = t->s[c];
+  int32_t hp = x - lp(&s[0], x, 6000);
+  int32_t hiss = hp >> 3;
+  if ((uint32_t)(noise_white_q8(g) + 8388608) < 15250u) { /* ~40 drops a second */
+    int32_t a = 6144 + (int32_t)(rnd(g) >> 2) + (int32_t)(rnd(g) >> 3);
+    if (a > t->env[c]) {
+      t->env[c] = a;
+    }
+  }
+  t->env[c] -= t->env[c] >> 7;
+  int32_t bright = x - lp(&s[1], x, 14000);
+  return hiss + MUL15(bright, t->env[c]);
 }
 
 static int32_t channel(texture_t *t, int kind, int c) {
@@ -58,18 +140,47 @@ static int32_t channel(texture_t *t, int kind, int c) {
   int32_t *s = t->s[c];
   int32_t x = noise_white_q8(g);
   switch (kind) {
-  case TEX_RAIN: { /* a steady hiss and drops: short, bright, random bursts */
-    int32_t hp = x - lp(&s[0], x, 6000);
-    int32_t hiss = hp >> 3;
-    if ((uint32_t)(noise_white_q8(g) + 8388608) < 15250u) { /* ~40 drops a second */
-      int32_t a = 6144 + (int32_t)(rnd(g) >> 2) + (int32_t)(rnd(g) >> 3);
-      if (a > t->env[c]) {
-        t->env[c] = a;
-      }
+  case TEX_RAIN: /* a steady hiss and drops: short, bright, random bursts */
+    return rain(t, c, x);
+  case TEX_THUNDER: { /* rain, and now and then a far rumble under it */
+    int32_t rumble = lp(&s[3], lp(&s[2], x, 700), 700); /* ~150 Hz and below */
+    return rain(t, c, x) + MUL15(rumble, t->boom) * 3;
+  }
+  case TEX_STREAM: { /* a busy rush and bubbles: short ringing blips whose pitch rises, ~120 a second a side */
+    int32_t rush = lp(&s[0], x, 7000) - lp(&s[1], x, 700); /* ~150 Hz .. 1.7 kHz */
+    if ((uint32_t)(noise_white_q8(g) + 8388608) < 45650u) {
+      int32_t r = (int32_t)rnd(g);
+      t->env[c] = 8000 + (r >> 1);
+      t->fq[c] = 2300 + MUL15((int32_t)rnd(g), 9200); /* ~500 Hz .. 2.5 kHz */
     }
-    t->env[c] -= t->env[c] >> 7;
-    int32_t bright = x - lp(&s[1], x, 14000);
-    return hiss + MUL15(bright, t->env[c]);
+    t->env[c] -= t->env[c] >> 8;
+    if (t->fq[c] < 14000) {
+      t->fq[c] += t->fq[c] >> 11; /* a bubble's pitch rises as it closes */
+    }
+    int32_t f = t->fq[c], exc = MUL15(x, t->env[c]); /* a state-variable filter rung by the burst: s[2] low, s[3] band */
+    s[2] += MUL15(s[3], f);
+    int32_t high = exc - s[2] - MUL15(s[3], 2000);
+    s[3] += MUL15(high, f);
+    return (rush >> 1) + (s[3] >> 1);
+  }
+  case TEX_WOMB: { /* a deep whoosh that swells with each beat, and the heartbeat's low thump in the middle */
+    int32_t rumble = lp(&s[1], lp(&s[0], x, 400), 400);
+    return MUL15(rumble, 24000 + (t->thump_env >> 2)) * 2 + (t->thump * 256 - t->thump_dc) / 2;
+  }
+  case TEX_TRAIN: { /* the low body of the train, and the clack of the wheels on the joints */
+    if (t->hit && t->hit > t->env[c]) {
+      t->env[c] = t->hit;
+    }
+    t->env[c] -= t->env[c] >> 9;
+    int32_t body = lp(&s[1], lp(&s[0], x, 900), 900);
+    int32_t clack = lp(&s[2], x, 9000) - lp(&s[3], x, 1500);
+    return body * 2 + MUL15(clack, t->env[c]) + (MUL15(clack, t->env[c]) >> 1);
+  }
+  case TEX_CRICKETS: { /* two crickets a side, near and far, over a dark, quiet night air */
+    int32_t air = lp(&s[0], x, 1200);
+    int a = c * 2, b = a + 1;
+    int32_t tone = MUL15(tri(t->cr_ph[a]) - 16384, t->cr_g[a]) + (MUL15(tri(t->cr_ph[b]) - 16384, t->cr_g[b]) >> 1);
+    return air + tone * 96;
   }
   case TEX_SEA: { /* low rumble under a slow swell, the two sides a little out of step */
     int32_t y = lp(&s[1], lp(&s[0], x, 1500), 1500);

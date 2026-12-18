@@ -167,7 +167,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
-   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4); le texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) il tono (SELECT), le scene e il blocco tasti (REC tenuto). La roadmap di questa pagina è completa. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
+   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4) e la <b>sveglia dolce</b> (EDIT: dopo 4–10 ore il suono riparte da zero e cresce in dieci minuti); le dieci texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) il tono (SELECT), le scene e il blocco tasti (REC tenuto). La roadmap di questa pagina è completa. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
    <h3>Cosa fare adesso</h3>
    <ol class="todo">
     <li>Fai il backup completo della FM-1 e verifica di saper tornare al firmware ufficiale V15.</li>
@@ -279,13 +279,13 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
  <h3>Installare Fruscio sulla FM-1</h3>
  <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, chip flash <code>0x856014 (old)</code>, 1 MiB. Su altre varianti, in particolare le FM-1 con la flash nuova, non è stato provato. Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
- <p><a class="btnbig" href="/download/fruscio-0.8.fwsc" download>Scarica fruscio-0.8.fwsc</a></p>
- <p class="small">Versione 0.8 · identità FM-1_958 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <p><a class="btnbig" href="/download/fruscio-0.9.fwsc" download>Scarica fruscio-0.9.fwsc</a></p>
+ <p class="small">Versione 0.9 · identità FM-1_959 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
  <ol>
   <li>Scarica il file qui sopra sul computer.</li>
   <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
-  <li>Scegli il file <code>fruscio-0.8.fwsc</code> e conferma l'installazione.</li>
+  <li>Scegli il file <code>fruscio-0.9.fwsc</code> e conferma l'installazione.</li>
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>
@@ -299,7 +299,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <h2>Genera invece di registrare: in una notte il rumore non si ripete mai</h2>
  <p>Un generatore xorshift32 produce 2<sup>32</sup>−1 campioni prima di ripetersi, cioè circa 27 ore a 44,1 kHz. Non occupa flash, e colore, tono e ampiezza cambiano in modo continuo. La riproduzione arriva da tre strade: il rumore generato dal vivo, che è la strada principale; i campioni dell'utente, caricati dal browser e suonati in loop con dissolvenza incrociata; e l'audio che arriva via Bluetooth o USB e la FM-1 fa suonare dall'altoparlante.</p>
  <div class="cols">
-  <div><h3>Genera</h3><ul><li>Bianco, rosa, marrone e tutto quello che sta in mezzo (COLORE 0–127)</li><li>Stereo vero, con due generatori indipendenti</li><li>Cinque texture procedurali: pioggia, mare, vento, ventola, camino</li><li>Fino a quattro strati mixati</li></ul></div>
+  <div><h3>Genera</h3><ul><li>Bianco, rosa, marrone e tutto quello che sta in mezzo (COLORE 0–127)</li><li>Stereo vero, con due generatori indipendenti</li><li>Dieci texture procedurali: pioggia, mare, vento, ventola, fuoco, ruscello, grembo (battito), treno, grilli, tuono lontano</li><li>Fino a quattro strati mixati</li></ul></div>
   <div><h3>Modella</h3><ul><li>TONO: passa-basso da 200 Hz a 20 kHz</li><li>BASSI: passa-alto per togliere il rimbombo</li><li>AMPIEZZA: da mono a stereo largo</li><li>MOTO: onde lente e respiro; DERIVA (ARP): i parametri vagano piano</li></ul></div>
   <div><h3>Accompagna il sonno</h3><ul><li>Timer 15, 30, 60, 90 minuti o infinito, con dissolvenza lunga</li><li>Modalità notte: schermo nero e LED spenti</li><li>All'accensione riparte con l'ultima scena</li><li>Volume massimo impostabile e blocco dei tasti</li></ul></div>
   <div><h3>Si collega</h3><ul><li>Audio USB: per registrare o usare la FM-1 come generatore per misure</li><li>MIDI CC su tutti i parametri, via USB, Bluetooth o TRS</li><li>Musica via Bluetooth mixata al rumore</li><li>Rumore rosa di test a livello di riferimento (SCL)</li></ul></div>
@@ -556,12 +556,13 @@ void audio(int32_t *out, uint32_t frames) {
 │  ├─ main.c             ✓ pannello e schermo: PLAY, K1 colore, K2 larghezza, K3 livello
 │  ├─ dsp/noise.c        ✓ generatori e COLORE (bianco, rosa, marrone)
 │  ├─ dsp/engine.c       ✓ coppia stereo, rampe, DC blocker, larghezza, soft clip
-│  ├─ dsp/texture.c      ✓ pioggia, mare, vento, ventola, fuoco
+│  ├─ dsp/texture.c      ✓ pioggia, mare, vento, ventola, fuoco, ruscello, grembo, treno, grilli, tuono
+│  ├─ dsp/wakeup.c       ✓ sveglia dolce: attesa, salita in 10 minuti, tono più chiaro
 │  ├─ dsp/sleeptimer.c   ✓ timer di spegnimento, ultimo minuto in dissolvenza
 │  ├─ dsp/tone.c         ✓ tono: filtro scuro e ripiano chiaro, livello compensato
 │  ├─ dsp/mixer.c        ○ strati
 │  ├─ ui/scenes.c        ✓ otto scene di fabbrica, otto utente, tasti bianchi
-│  ├─ ui/viz.c           ✓ animazioni: fuoco, pioggia, mare, vento, ventola
+│  ├─ ui/viz.c           ✓ animazioni: fuoco, pioggia, mare, vento, ventola, cuore, ...
 │  ├─ ui/keylock.c       ✓ blocco tasti: REC tenuto 2 s
 │  ├─ ui/night.c         ✓ modalità notte: HOME tenuto, tocco che sveglia lo schermo
 │  └─ ui/spectrum.c      ✓ FFT a 256 punti e 24 barre
@@ -575,6 +576,7 @@ void audio(int32_t *out, uint32_t frames) {
 │  ├─ scenes_test.c      ✓ scene valide, tasti, slot vuoti
 │  ├─ keylock_test.c     ✓ blocco: pressione lunga, una volta per pressione
 │  ├─ sleeptimer_test.c  ✓ timer: durate, scatto, dissolvenza
+│  ├─ wakeup_test.c      ✓ sveglia: ore esatte, salita senza salti, annullamento
 │  └─ night_test.c       ✓ notte: pressione lunga, risveglio di 5 s
 └─ docs/                 questo sito (design.html) e il README di foma</code></pre>
   </div>
