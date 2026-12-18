@@ -71,7 +71,7 @@ All of these are in the tests; a change is done when `tests/run.sh` and `./fm1 b
 | Tone | centre changes no sample; 100 Hz moves < 1 dB at every step; darkest step < -25 dB at 10 kHz; brightest +6.5..+8.5 dB at 10 kHz; steady in between; RMS within 1 dB of `NOISE_RMS` at colours 0/32/64/96/128 over the whole range (2 dB between the anchors); no DC |
 | Scenes | every factory scene valid, named, distinct; scene keys are white keys, one to one, left to right; empty and corrupt user slots are told apart |
 | Animations | stay inside the 240 x 64 band; the sine within 1 of 127 sin; fire hottest at the bottom, reaches the middle at full fuel, dies with none, lower with less |
-| Key lock | REC held 2 s toggles once per hold; a short press does nothing; correct across the `millis()` wrap |
+| Key lock | REC held 2 s toggles once per hold; a short press does nothing; correct across the `millis()` wrap; the same hold logic at 1 s for max bright (GLO) |
 | Night mode | HOME held 1 s toggles once per hold; a touch lights the screen exactly 5 s; correct across the 49-day `millis()` wrap |
 | Sleep timer | each step runs exactly its minutes and fires once; the last minute's gain never rises and has no jump |
 | Screen analyser | a full-scale sine lights the right bar at 62 +-4; noise shows 0 / -3 / -6 dB/octave +-0.8 / 0.8 / 1.2 |
@@ -90,7 +90,7 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 
 ```
 firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_midi / midi_clock are off (not used)
-src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
+src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, GLO held max bright (white screen, timer big, every light on; excludes night mode), lit buttons that have a function, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
 ARP screen        (main.c) audio() time per block against the 5805 us a block lasts: average, maximum, blocks too slow

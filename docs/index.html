@@ -72,12 +72,12 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <main class="page">
 
 <header>
- <p><span class="label">Firmware 0.5</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
+ <p><span class="label">Firmware 0.6</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
  <h1>Fruscio turns the FM-1 into a noise machine</h1>
  <p class="lead">Fruscio (Italian for “rustle”) is open firmware for the M-VAVE FM-1 pocket synthesizer. It plays white, pink and brown noise and five natural textures, generated live as you listen: nothing is a recording, so nothing ever loops. A sleep timer fades it out while you fall asleep, and the screen shows an animation of the sound.</p>
  <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Try it here in the browser, then install it with M-Flasher.</p>
  <div class="cta">
-  <a class="btn primary big" href="#install">Download 0.5</a>
+  <a class="btn primary big" href="#install">Download 0.6</a>
   <a class="btn big" href="https://github.com/tongatron/FM1-whitenoise">Source on GitHub</a>
   <a class="btn big" href="https://tongatron.org">tongatron.org</a>
  </div>
@@ -112,6 +112,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
   <div><h3>Sleep timer</h3><p>15 minutes to 3 hours. The countdown shows on screen; in the last minute the sound fades slowly to nothing and stops.</p></div>
   <div><h3>Scenes</h3><p>Eight ready sounds on the first eight white keys (white, pink, brown, rain, sea, wind, fan, fire), and eight slots of your own.</p></div>
   <div><h3>Night mode</h3><p>The screen goes black and the lights go out; a touch of any control lights it for 5 seconds.</p></div>
+  <div><h3>Max bright</h3><p>For those who sleep with a light on: a white screen with the timer in big figures, and every key and button lit.</p></div>
   <div><h3>Key lock</h3><p>Lock the panel so nothing changes by accident; MASTER volume still works.</p></div>
   <div><h3>Screens that move with the sound</h3><p>Flames for fire, drops for rain, waves for the sea, streaks of wind, a turning fan, or the spectrum's bars. Also on the whole screen.</p></div>
   <div><h3>Clear controls</h3><p>Turn any control and its name and value appear big for a moment, so the panel explains itself.</p></div>
@@ -170,10 +171,11 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
     <tr><td>SAVE, then a key</td><td>Save a scene</td><td>within 6 seconds</td></tr>
     <tr><td>FX</td><td>Screen view</td><td>animation under the values, spectrum bars, animation on the whole screen</td></tr>
     <tr><td>HOME held 1 s</td><td>Night mode</td><td>screen and lights off; a touch lights it for 5 s; hold again to leave</td></tr>
+    <tr><td>GLO held 1 s</td><td>Max bright</td><td>white screen with the timer big, every key and button lit; hold again to leave. Night mode and max bright exclude each other</td></tr>
     <tr><td>REC held 2 s</td><td>Key lock</td><td>“LOCKED”, REC lit; hold again to unlock. MASTER still works</td></tr>
     <tr><td>ARP</td><td>Audio load</td><td>a measuring screen: time per audio block, average and maximum, and blocks too slow</td></tr>
    </table>
-   <p class="small">The other buttons and keys do nothing. Settings are written to memory only when the sound is stopped, two seconds after the last change: if you switch off while it plays, the last change may be lost.</p>
+   <p class="small">The buttons that do something are lit. PLAY blinks while stopped, SAVE blinks fast while it waits for a key, REC blinks while the panel is locked. The other buttons and keys do nothing. Settings are written to memory only when the sound is stopped, two seconds after the last change: if you switch off while it plays, the last change may be lost.</p>
   </div>
  </div>
 </section>
@@ -224,13 +226,13 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <h2>Install</h2>
  <div class="install">
   <div class="warn"><b>Read this first.</b> Fruscio has been tested on one FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, flash chip <code>0x856014 (old)</code>, 1 MiB. It has not been tried on FM-1 units with the newer flash. You install it at your own risk. Back up your FM-1 and make sure you know how to go back to the official firmware (V15) first.</div>
-  <p><a class="btn primary big" href="/download/fruscio-0.5.fwsc" download>Download fruscio-0.5.fwsc</a></p>
-  <p class="small">Version 0.5 · identity FM-1_955 · <code>.fwsc</code> package · about 600 KB</p>
+  <p><a class="btn primary big" href="/download/fruscio-0.6.fwsc" download>Download fruscio-0.6.fwsc</a></p>
+  <p class="small">Version 0.6 · identity FM-1_956 · <code>.fwsc</code> package · about 600 KB</p>
   <h3>With M-Flasher</h3>
   <ol>
    <li>Download the file above.</li>
    <li>Connect the FM-1 to the computer with a USB cable and open M-Flasher.</li>
-   <li>Choose <code>fruscio-0.5.fwsc</code> and confirm.</li>
+   <li>Choose <code>fruscio-0.6.fwsc</code> and confirm.</li>
    <li>Wait until it finishes, without unplugging or switching off. The FM-1 restarts by itself.</li>
   </ol>
   <p class="small">These M-Flasher steps are generic: its own documentation was not found. The <code>.fwsc</code> format is the one the other FM-1 flashers use.</p>
@@ -246,7 +248,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <table class="st">
   <tr><td>Noise, textures, tone, width, level</td><td class="ok">done</td><td>measured on the computer; listened to on a real FM-1</td></tr>
   <tr><td>Sleep timer, scenes, night mode, key lock</td><td class="ok">done</td><td>tested on the computer and in the emulator; timer used on a real FM-1</td></tr>
-  <tr><td>Animated screens, pink home, control toasts</td><td class="ok">done</td><td>new in 0.4 and 0.5; tested in the emulator, not yet on the FM-1</td></tr>
+  <tr><td>Animated screens, pink home, control toasts, max bright, button lights</td><td class="ok">done</td><td>new in 0.4 to 0.6; tested in the emulator, not yet on the FM-1</td></tr>
   <tr><td>Runs on a real FM-1</td><td class="ok">yes</td><td>one unit, old flash variant</td></tr>
   <tr><td>CPU load on the chip</td><td class="ok">measured</td><td>24–25 % of each audio block in three heavy settings</td></tr>
   <tr><td>Newer flash variant</td><td class="unk">not tried</td><td></td></tr>

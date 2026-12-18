@@ -19,4 +19,7 @@ void keylock_init(keylock_t *k);
 /* Every pass, with whether REC is held. Returns 1, once per hold, when the lock was just toggled. */
 int keylock_update(keylock_t *k, int rec_held, uint32_t now);
 
+/* The same for any button held hold_ms (max bright: GLO held 1 s). */
+int keylock_update_ms(keylock_t *k, int held, uint32_t now, uint32_t hold_ms);
+
 #endif

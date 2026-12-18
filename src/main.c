@@ -16,6 +16,9 @@
  *   FX       the picture: the texture's animation under the values -> the spectrum's bars -> the animation on the whole screen
  *            (fire, rain, sea, wind, fan; the grain of the noise without a texture). Any control that turns shows its name
  *            and value big for 1.5 s.
+ *   GLO      held 1 s: max bright, for who sleeps with a light: a white screen with the timer big, every key and button lit;
+ *            held again: back. It and night mode exclude each other.
+ *   The buttons that do something are lit (PLAY blinks while stopped, SAVE fast while it waits, REC while locked).
  *   REC      held 2 s: lock the panel (MASTER still works); held again: unlock
  *   HOME     held 1 s: night mode (screen black, PLAY light off); any touch lights the screen for 5 s
  *   KNOB4    sleep timer: OFF, 15, 30, 45, 60, 90, 120, 180 min; the last minute fades out and it stops
@@ -61,6 +64,7 @@ static int8_t save_armed; /* SAVE was pressed: the next scene key stores */
 static sleeptimer_t timer; /* loop() only */
 static night_t night;     /* loop() only */
 static keylock_t lock;    /* loop() only */
+static keylock_t bright;  /* loop() only: max bright, GLO held 1 s (the hold logic of the key lock) */
 static engine_t eng;
 static engine_params_t pbuf[2];
 static volatile uint8_t pidx;
@@ -224,7 +228,7 @@ static void update_bars(int live) {
 /* ---- the picture (FX), three views: the animation of the texture under the values, the spectrum's bars under the
  * values, or the animation on the whole screen with only a line of text above and below. Drawn the same way as the
  * bars: only what moved. */
-#define FRUSCIO_VERSION "0.5"
+#define FRUSCIO_VERSION "0.6"
 #define FULL_Y 24 /* the whole-screen animation: rows 24 .. 215 */
 static int viz_y0 = BARS_BASE - VIZ_H, viz_h = VIZ_H;
 static uint8_t viz_reset = 1, viz_blank = 1;
@@ -464,6 +468,43 @@ static void toast_text(char *label, char *value) {
   }
 }
 
+/* ---- max bright: a white screen, the sleep timer big, what plays below it. Drawn again when a figure changes. */
+#define INK RGB(20, 20, 24)
+#define GREY RGB(110, 110, 118)
+static void bright_row(int y, const char *s, uint16_t c, int font) {
+  rect(0, y, SCREEN_W, text_height(font), WHITE);
+  text((SCREEN_W - text_width(s, font)) / 2, y, s, c, font);
+}
+
+static void draw_bright(int play, const sleeptimer_t *t, int full) {
+  char v[24], w[40];
+  int i = 0;
+  if (full) {
+    clear(WHITE);
+    bright_row(14, "FRUSCIO", RGB(190, 45, 90), FONT_BIG);
+    bright_row(72, "SLEEP TIMER", GREY, FONT_SMALL);
+    bright_row(218, "HOLD GLO TO EXIT", GREY, FONT_SMALL);
+  }
+  v[0] = 0;
+  if (t->idx == 0) {
+    cat(v, &i, "OFF");
+  } else if (play) {
+    uint32_t left = sleeptimer_left_s(t);
+    cat_int(v, &i, (int)(left / 60), 0);
+    v[i++] = ':', v[i++] = (char)('0' + (left % 60) / 10), v[i++] = (char)('0' + (left % 60) % 10), v[i] = 0;
+  } else {
+    cat_int(v, &i, sleep_minutes[t->idx], 0), cat(v, &i, " MIN");
+  }
+  bright_row(94, v, INK, FONT_BIG);
+  i = 0, w[0] = 0;
+  cat(w, &i, colour_name(saved.colour));
+  if (saved.texture != TEX_NONE) {
+    cat(w, &i, "  "), cat(w, &i, TEX_NAME[saved.texture]), cat(w, &i, " "), cat_int(w, &i, saved.tex_amt, 0), cat(w, &i, "%");
+  }
+  bright_row(150, w, INK, FONT_SMALL);
+  bright_row(176, play ? "PLAYING" : "STOPPED", play ? RGB(190, 45, 90) : GREY, FONT_SMALL);
+}
+
 static void draw_title(void);
 
 /* the four small values, or the toast in their place */
@@ -567,6 +608,7 @@ void setup(void) {
 
   night_init(&night);
   keylock_init(&lock);
+  keylock_init(&bright);
   print("fruscio: up");
 }
 
@@ -602,8 +644,13 @@ void loop(void) {
   if (keylock_update(&lock, button_held(BTN_REC), now)) {
     drawn_fade = -1; /* the status row says LOCKED or not */
   }
-  night_home(&night, !lock.on && button_held(BTN_HOME), now);
-  int lit = night_lit(&night, now);
+  if (night_home(&night, !lock.on && button_held(BTN_HOME), now) && night.on) {
+    bright.on = 0; /* night and max bright exclude each other */
+  }
+  if (keylock_update_ms(&bright, !lock.on && button_held(BTN_GLO), now, 1000u) && bright.on) {
+    night.on = 0;
+  }
+  int lit = night_lit(&night, now) && !bright.on;
   if (lit && !screen_lit) {
     draw_all();
     drawn_fade = drawn_master = drawn_sleep = -1; /* the status rows are drawn again below */
@@ -755,8 +802,29 @@ void loop(void) {
   if (play && sleeptimer_tick(&timer, raw_dt)) {
     play = 0; /* the time is up: the last minute has already brought the sound to nothing */
   }
-  led_button(BTN_PLAY, play && !night.on); /* night mode: no light */
-  led_button(BTN_REC, lock.on && !night.on); /* the lock shows */
+  /* lights: off at night; all of them in max bright; else the buttons that do something */
+  {
+    static int8_t bg_was = -1;
+    int blink = (now >> 9) & 1, fast = (now >> 7) & 1, dark = night.on && !bright.on;
+    for (int b = 0; b < BTN_COUNT; b++) {
+      int on = b == BTN_PLAY ? (play || blink) : b == BTN_SAVE ? (!save_armed || fast) : b == BTN_REC ? (!lock.on || blink) : b == BTN_FX || b == BTN_ARP || b == BTN_SEL || b == BTN_HOME || b == BTN_GLO;
+      led_button(b, bright.on || (!dark && on));
+    }
+    if (bright.on) {
+      for (int k = 0; k < KEY_COUNT; k++) {
+        led_key(k, 1);
+      }
+    }
+    if (bg_was != (int8_t)bright.on) {
+      bg_was = (int8_t)bright.on;
+      led_backlight(bright.on ? 2 : 0);
+      if (!bright.on) {
+        for (int k = 0; k < KEY_COUNT; k++) {
+          led_key(k, 0); /* the scene keys are lit again below, next pass */
+        }
+      }
+    }
+  }
 
   /* fade, and the sound's parameters */
   if (play && fade < FADE_ONE) {
@@ -794,6 +862,20 @@ void loop(void) {
     splash = 0;
     draw_all();
     drawn_fade = drawn_master = -1, drawn_sleep = -9;
+  }
+
+  { /* max bright: its own screen, drawn whole on entry, then when a figure changes */
+    static int bright_shown, bdrawn_sleep, bdrawn_sig;
+    if (bright.on) {
+      int ss = timer.idx == 0 ? -1 : play ? (int)sleeptimer_left_s(&timer) : -2 - timer.idx;
+      int sig = saved.colour | saved.texture << 8 | saved.tex_amt << 12 | play << 20;
+      if (!bright_shown || ss != bdrawn_sleep || sig != bdrawn_sig) {
+        draw_bright(play, &timer, !bright_shown);
+        bright_shown = 1, bdrawn_sleep = ss, bdrawn_sig = sig;
+      }
+    } else {
+      bright_shown = 0;
+    }
   }
 
   /* screen: status when it changes, the spectrum at ~12 frames a second while there is sound to show */

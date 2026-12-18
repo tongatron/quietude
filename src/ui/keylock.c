@@ -9,7 +9,9 @@ void keylock_init(keylock_t *k) {
   k->hold_since = 0;
 }
 
-int keylock_update(keylock_t *k, int rec_held, uint32_t now) {
+int keylock_update(keylock_t *k, int rec_held, uint32_t now) { return keylock_update_ms(k, rec_held, now, KEYLOCK_HOLD_MS); }
+
+int keylock_update_ms(keylock_t *k, int rec_held, uint32_t now, uint32_t hold_ms) {
   if (!rec_held) {
     k->hold_since = 0;
     k->hold_done = 0;
@@ -18,7 +20,7 @@ int keylock_update(keylock_t *k, int rec_held, uint32_t now) {
   if (k->hold_since == 0) {
     k->hold_since = now ? now : 1u; /* 0 means "not held" */
   }
-  if (!k->hold_done && !before(now, k->hold_since + KEYLOCK_HOLD_MS)) {
+  if (!k->hold_done && !before(now, k->hold_since + hold_ms)) {
     k->hold_done = 1;
     k->on = !k->on;
     return 1;

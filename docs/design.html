@@ -259,6 +259,8 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <li><b>ARP: carico dell'audio</b> (uno strumento di misura). Al posto dello spettro compaiono quattro righe: il tempo medio e il massimo che l'audio impiega per ogni blocco, in microsecondi e in percentuale dei 5805 microsecondi che un blocco dura, e quanti blocchi sono stati troppo lenti (sono quelli che si sentono come interruzioni). Per misurare il caso peggiore: scegli una texture qualsiasi al 50% o più e un tono diverso da zero, premi PLAY, poi ARP, e lascia suonare qualche minuto. Un altro ARP torna allo spettro e azzera i valori. Nell'emulatore i valori restano a zero.</li>
    <li><b>All'accensione</b> compare per 2,4 secondi una schermata rosa con il nome e le barre che si muovono; poi il pannello.</li>
    <li><b>FX: cosa si vede.</b> Tre viste, in giro: l'animazione sotto i valori, le barre dello spettro, l'animazione a tutto schermo (con una sola riga in alto e una in basso). Quando giri una manopola, al posto dei quattro valori piccoli compaiono per 1,5 secondi il suo nome e il valore in grande. Animazioni: l'animazione della texture che suona (fuoco, pioggia, mare, vento, ventola; senza texture, la grana del rumore con puntini bianchi, rosa o marroni come il colore) oppure le barre dello spettro. Si parte dall'animazione. L'animazione segue anche la quantità: più fuoco, fiamme più alte; più pioggia, più gocce; più vento, raffiche più veloci; più mare, onde più grandi; più ventola, più giri.</li>
+   <li><b>GLO tenuto 1 secondo: max bright</b>, per chi dorme con la luce accesa. Schermo bianco con il timer in grande e tutti i tasti e i pulsanti accesi. Un altro secondo di GLO torna normale. Modalità notte e max bright si escludono. Lo schermo non può essere più luminoso del solito (il firmware non comanda la retroilluminazione): diventa bianco.</li>
+   <li><b>Luci</b>: i pulsanti che hanno una funzione sono accesi. PLAY lampeggia da fermo, SAVE lampeggia veloce mentre aspetta un tasto, REC lampeggia a pannello bloccato.</li>
    <li>Le altre manopole, i tasti e i pulsanti non fanno ancora niente.</li>
   </ul>
   <p>Lo schermo mostra in basso lo spettro: con il bianco le barre sono pari, con il rosa scendono dolcemente verso destra, con il marrone scendono ripide.</p>
@@ -277,13 +279,13 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
  <h3>Installare Fruscio sulla FM-1</h3>
  <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, chip flash <code>0x856014 (old)</code>, 1 MiB. Su altre varianti, in particolare le FM-1 con la flash nuova, non è stato provato. Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
- <p><a class="btnbig" href="/download/fruscio-0.5.fwsc" download>Scarica fruscio-0.5.fwsc</a></p>
- <p class="small">Versione 0.5 · identità FM-1_955 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <p><a class="btnbig" href="/download/fruscio-0.6.fwsc" download>Scarica fruscio-0.6.fwsc</a></p>
+ <p class="small">Versione 0.6 · identità FM-1_956 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
  <ol>
   <li>Scarica il file qui sopra sul computer.</li>
   <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
-  <li>Scegli il file <code>fruscio-0.5.fwsc</code> e conferma l'installazione.</li>
+  <li>Scegli il file <code>fruscio-0.6.fwsc</code> e conferma l'installazione.</li>
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>
