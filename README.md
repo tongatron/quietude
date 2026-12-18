@@ -40,7 +40,7 @@ The screen shows an animation of what plays, and the panel lights only the butto
 
 ## Install
 
-1. Download `fruscio-0.6.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
+1. Download `fruscio-0.7.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/FM1-whitenoise/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
    [the browser installer](https://fm1-whitenoise.tongatron.org/emulator/#install).
@@ -68,7 +68,7 @@ The screen shows an animation of what plays, and the panel lights only the butto
 | **SEL** | factory scenes or your own eight |
 | **SAVE**, then a key | save the sound on that key |
 | **FX** | the picture: animation, spectrum bars, animation on the whole screen |
-| **HOME** held 1 s | night mode: screen and lights off, a touch lights it for 5 s |
+| **HOME** held 1 s | night mode: screen and lights off, a touch lights them for 5 s |
 | **GLO** held 1 s | max bright: white screen, the timer big, every light on |
 | **REC** held 2 s | key lock (MASTER still works) |
 | **ARP** | audio load: time per block, measured on the chip |
@@ -121,7 +121,7 @@ what "done" means, how the level matching is calibrated.
 ## Releases
 
 Each version is a [GitHub release](https://github.com/tongatron/FM1-whitenoise/releases) with its `.fwsc` package
-attached. The package identity is `FM-1_95` and the minor version's last digit (0.6 is `FM-1_956`).
+attached. The package identity is `FM-1_95` and the minor version's last digit (0.7 is `FM-1_957`).
 
 ## Licence
 

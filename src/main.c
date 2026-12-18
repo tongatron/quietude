@@ -228,7 +228,7 @@ static void update_bars(int live) {
 /* ---- the picture (FX), three views: the animation of the texture under the values, the spectrum's bars under the
  * values, or the animation on the whole screen with only a line of text above and below. Drawn the same way as the
  * bars: only what moved. */
-#define FRUSCIO_VERSION "0.6"
+#define FRUSCIO_VERSION "0.7"
 #define FULL_Y 24 /* the whole-screen animation: rows 24 .. 215 */
 static int viz_y0 = BARS_BASE - VIZ_H, viz_h = VIZ_H;
 static uint8_t viz_reset = 1, viz_blank = 1;
@@ -777,7 +777,7 @@ void loop(void) {
     }
   }
   for (int n = 0; n < SCENES; n++) {
-    led_key(scene_key(n), !night.on && (save_armed || n == cur_scene));
+    led_key(scene_key(n), (!night.on || night_lit(&night, now)) && (save_armed || n == cur_scene));
   }
 
   int s = clamp_int(saved.sleep + (int)enc_in(ENC_KNOB4), 0, SLEEP_STEPS - 1);
@@ -805,7 +805,7 @@ void loop(void) {
   /* lights: off at night; all of them in max bright; else the buttons that do something */
   {
     static int8_t bg_was = -1;
-    int blink = (now >> 9) & 1, fast = (now >> 7) & 1, dark = night.on && !bright.on;
+    int blink = (now >> 9) & 1, fast = (now >> 7) & 1, dark = night.on && !bright.on && !night_lit(&night, now); /* night mode: dark, but lit with the screen while a touch wakes it */
     for (int b = 0; b < BTN_COUNT; b++) {
       int on = b == BTN_PLAY ? (play || blink) : b == BTN_SAVE ? (!save_armed || fast) : b == BTN_REC ? (!lock.on || blink) : b == BTN_FX || b == BTN_ARP || b == BTN_SEL || b == BTN_HOME || b == BTN_GLO;
       led_button(b, bright.on || (!dark && on));

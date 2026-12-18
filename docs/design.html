@@ -250,7 +250,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
 
    <li><b>PRESETS: texture</b>. Nessuna, pioggia (RAIN), mare (SEA), vento (WIND), ventola (FAN), fuoco (FIRE). Si mescola al rumore scelto con il colore.</li>
    <li><b>ALGORITHM: quantità di texture</b>, da 0 a 100, a passi di 5. Con 0 si sente solo il rumore, con 100 solo la texture. Il volume resta lo stesso a ogni quantità. Scelta e quantità sono scritte in basso a sinistra.</li>
-   <li><b>HOME tenuto premuto 1 secondo: modalità notte</b>. Lo schermo diventa nero e la luce del tasto PLAY si spegne; il suono continua. Qualsiasi manopola, tasto o MASTER accende lo schermo per 5 secondi, poi torna nero. Un altro secondo di HOME esce dalla modalità. All'accensione la modalità è sempre spenta.</li>
+   <li><b>HOME tenuto premuto 1 secondo: modalità notte</b>. Lo schermo diventa nero e la luce del tasto PLAY si spegne; il suono continua. Qualsiasi manopola, tasto o MASTER accende lo schermo e le luci dei pulsanti per 5 secondi, poi tornano spenti. Un altro secondo di HOME esce dalla modalità. All'accensione la modalità è sempre spenta.</li>
    <li><b>SELECT: tono</b>, da −50 a +50 a passi di 5. Sotto zero il suono si scurisce: un filtro taglia gli acuti, fino a circa 280 Hz. Sopra zero si schiarisce: gli acuti sopra circa 1 kHz salgono fino a 8 dB. A zero non cambia nulla. Il volume resta lo stesso per tutto il percorso.</li>
    <li><b>Scene: i primi otto tasti bianchi</b> (F3, G3, A3, B3, C4, D4, E4, F4; nell'emulatore Z X C V B N M e la virgola). Ognuno richiama un suono: colore, larghezza, livello, texture e tono. Il timer non fa parte della scena. Lo schermo scrive in alto il nome (per esempio «4 RAIN») e la luce del tasto resta accesa.</li>
    <li><b>Banchi</b>: all'inizio i tasti suonano le otto scene di fabbrica (bianco, rosa, marrone, pioggia, mare, vento, ventola, fuoco). <b>SEL</b> passa alle tue otto, tutte vuote finché non ne salvi.</li>
@@ -279,13 +279,13 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
  <h3>Installare Fruscio sulla FM-1</h3>
  <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, chip flash <code>0x856014 (old)</code>, 1 MiB. Su altre varianti, in particolare le FM-1 con la flash nuova, non è stato provato. Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
- <p><a class="btnbig" href="/download/fruscio-0.6.fwsc" download>Scarica fruscio-0.6.fwsc</a></p>
- <p class="small">Versione 0.6 · identità FM-1_956 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <p><a class="btnbig" href="/download/fruscio-0.7.fwsc" download>Scarica fruscio-0.7.fwsc</a></p>
+ <p class="small">Versione 0.7 · identità FM-1_957 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
  <ol>
   <li>Scarica il file qui sopra sul computer.</li>
   <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
-  <li>Scegli il file <code>fruscio-0.6.fwsc</code> e conferma l'installazione.</li>
+  <li>Scegli il file <code>fruscio-0.7.fwsc</code> e conferma l'installazione.</li>
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>
