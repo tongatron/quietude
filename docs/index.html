@@ -119,6 +119,7 @@ tr:nth-child(2n){background:var(--bg2)}
 footer{border-top:1px solid var(--line);margin-top:40px;padding:24px;font-size:12px;color:var(--dim);text-align:center}
 kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--bg2)}
 </style>
+<link rel="stylesheet" href="/emu/emu.css">
 </head>
 <body>
 <div class="topbar"><div class="in">
@@ -145,7 +146,14 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <section id="try">
  <h2>Try it: the real firmware, in your browser</h2>
  <div class="emu-grid">
-  <iframe class="emu" src="/emulator/?embed=1" title="Quietude firmware emulator" allow="autoplay"></iframe>
+ <div>
+<!-- emulator: markup for app.js (see deploy/make_emu.py); the hidden part is what the installer and the rescue of foma's page would use -->
+<div class="q-app">
+ <div class="q-device" id="emu-device"><canvas id="emu-screen" width="240" height="240" aria-label="FM-1 screen"></canvas><div class="q-poweron" id="emu-poweron"><button id="emu-power">Switch on</button></div></div>
+ <div class="q-toolbar"><button id="emu-reset">Restart</button><button id="emu-wipe">Forget settings</button></div>
+ <div hidden><div id="emu-tab-emulator"></div><button id="emu-install"></button><button id="emu-installother"></button><button id="emu-installstock"></button><button id="emu-resume"></button><button id="emu-resumeother"></button><button id="emu-check"></button><button id="emu-buildstate"></button><input id="emu-otherfile" type="file"></input><input id="emu-stockfile" type="file"></input><select id="emu-midiin"></select><select id="emu-midiout"></select><progress id="emu-bar" max="100" value="0"></progress><pre id="emu-log"></pre><pre id="emu-console"></pre><pre id="emu-buildlog-text"></pre><span id="emu-checkinfo"></span><span id="emu-stockinfo"></span><span id="emu-progressbox"></span><span id="emu-otherinfo"></span><span id="emu-status"></span><span id="emu-pkginfo"></span><span id="emu-fwver"></span><span id="emu-fwname"></span><span id="emu-buildlog"></span><span id="emu-buildlog-title"></span><span id="emu-clock"></span><span id="emu-tab-install"></span><span id="emu-tab-rescue"></span></div>
+</div>
+</div>
   <div class="box" style="margin:0">
    <p>The same C code that runs on the FM-1, compiled for the browser.</p>
    <ol>
@@ -344,5 +352,6 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <p>Quietude is free software under the GPL-3.0-only license, built on foma. It is not made or endorsed by M-VAVE. Made by <a href="https://tongatron.org">tongatron</a>, written with Claude Code.</p>
 </footer>
 
+<script type="module" src="/emu/app.js"></script>
 </body>
 </html>

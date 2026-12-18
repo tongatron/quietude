@@ -1,0 +1,28 @@
+/* The FM-1 emulator, inside our pages. Selectors carry the "q-" prefix that deploy/make_emu.py gives app.js. */
+.q-app{--q-body:#3a3d42;--q-tray:#26282c;--q-knob:#1f2124;--q-btn:#2e3135;--q-label:#e8e8ea;--q-key-w:#d9dadc;--q-key-b:#c9cacd;--q-lit:#ffb347;--q-accent:#ff8fa6;max-width:640px}
+.q-device{position:relative;width:100%;aspect-ratio:1000/640;background:var(--q-body);border-radius:4.4%/6.9%;user-select:none;-webkit-user-select:none;touch-action:manipulation;container-type:inline-size}
+.q-device>*{position:absolute}
+.q-tray{background:var(--q-tray);border-radius:14px}
+.q-bezel{background:#111214;border-radius:11%}
+.q-device canvas{image-rendering:pixelated;background:#000;z-index:1}
+.q-label{color:var(--q-label);font-size:1.7cqw;font-weight:600;letter-spacing:.05em;text-align:center;pointer-events:none;white-space:nowrap}
+.q-knob{border-radius:50%;background:var(--q-knob);box-shadow:0 0 0 .5cqw var(--q-tray),inset 0 0 0 .2cqw #44474c;cursor:ns-resize;touch-action:none;transform:rotate(var(--angle,0deg))}
+.q-knob::after{content:'';position:absolute;left:50%;top:8%;width:.3cqw;height:22%;margin-left:-.15cqw;background:var(--q-label);border-radius:2px}
+.q-btn{background:var(--q-btn);border-radius:9px;box-shadow:inset 0 0 0 1.5px #4a4d52;color:var(--q-label);font-size:1.4cqw;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none}
+.q-btn.q-held{filter:brightness(1.5)}
+.q-btn.q-latched{box-shadow:inset 0 0 0 2px var(--q-accent)}
+.q-btn.q-lit{color:#1a1206;background:var(--q-lit);box-shadow:0 0 1.4cqw var(--q-lit)}
+.q-key{border-radius:999px;background:var(--q-key-w);cursor:pointer;touch-action:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:.8cqw;color:#55575c;font-size:1.3cqw;font-weight:600;line-height:1.1;text-align:center}
+.q-key.q-black{background:var(--q-key-b)}
+.q-key.q-held{filter:brightness(.8)}
+.q-key.q-lit{background:var(--q-lit);box-shadow:0 0 1.4cqw var(--q-lit)}
+.q-key[data-backlight='1']:not(.q-lit),.q-btn[data-backlight='1']:not(.q-lit){box-shadow:0 0 .6cqw color-mix(in srgb,var(--q-lit) 35%,transparent)}
+.q-key[data-backlight='2']:not(.q-lit),.q-btn[data-backlight='2']:not(.q-lit){box-shadow:0 0 1cqw color-mix(in srgb,var(--q-lit) 70%,transparent)}
+.q-key:focus-visible,.q-btn:focus-visible,.q-knob:focus-visible{outline:2px solid var(--q-accent);outline-offset:2px}
+.q-poweron{inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);border-radius:inherit;z-index:2}
+.q-poweron[hidden]{display:none}
+.q-poweron button,.q-toolbar button{font:600 14px/1 inherit;font-family:inherit;border-radius:6px;padding:9px 16px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:#2e3135;color:#fff}
+.q-poweron button{background:var(--q-accent);border-color:var(--q-accent);color:#1a1206}
+.q-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.q-toolbar button{background:transparent;color:inherit;border-color:currentColor;opacity:.75;font-weight:500;padding:6px 12px}
+.q-toolbar button:hover{opacity:1}

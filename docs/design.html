@@ -170,6 +170,7 @@ dialog#inst .x{float:right;background:none;border:0;color:var(--dim);font-size:2
 dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin:12px 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="stylesheet" href="/emu/emu.css">
 </head>
 <body>
 
@@ -219,7 +220,12 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <h2>Il firmware: provalo qui, poi installalo</h2>
  <div class="fw-grid">
   <div>
-   <iframe class="emu" src="/emulator/?embed=1" title="Emulatore del firmware Quietude" allow="autoplay"></iframe>
+<!-- emulator: markup for app.js (see deploy/make_emu.py); the hidden part is what the installer and the rescue of foma's page would use -->
+<div class="q-app">
+ <div class="q-device" id="emu-device"><canvas id="emu-screen" width="240" height="240" aria-label="FM-1 screen"></canvas><div class="q-poweron" id="emu-poweron"><button id="emu-power">Switch on</button></div></div>
+ <div class="q-toolbar"><button id="emu-reset">Restart</button><button id="emu-wipe">Forget settings</button></div>
+ <div hidden><div id="emu-tab-emulator"></div><button id="emu-install"></button><button id="emu-installother"></button><button id="emu-installstock"></button><button id="emu-resume"></button><button id="emu-resumeother"></button><button id="emu-check"></button><button id="emu-buildstate"></button><input id="emu-otherfile" type="file"></input><input id="emu-stockfile" type="file"></input><select id="emu-midiin"></select><select id="emu-midiout"></select><progress id="emu-bar" max="100" value="0"></progress><pre id="emu-log"></pre><pre id="emu-console"></pre><pre id="emu-buildlog-text"></pre><span id="emu-checkinfo"></span><span id="emu-stockinfo"></span><span id="emu-progressbox"></span><span id="emu-otherinfo"></span><span id="emu-status"></span><span id="emu-pkginfo"></span><span id="emu-fwver"></span><span id="emu-fwname"></span><span id="emu-buildlog"></span><span id="emu-buildlog-title"></span><span id="emu-clock"></span><span id="emu-tab-install"></span><span id="emu-tab-rescue"></span></div>
+</div>
    <p class="small" style="margin-top:10px">È il codice C del firmware compilato per il browser. Premi <b>Switch on</b> e poi <b>PLAY</b>: il suono parte solo dopo un tuo clic.</p>
   </div>
   <div>
@@ -1043,5 +1049,6 @@ if(H&&H.ready)H.ready(start);else start(H&&H.data);
 /* ---------- install dialog ---------- */
 (()=>{const d=document.getElementById('inst');document.getElementById('inst-open').addEventListener('click',()=>d.showModal());document.getElementById('inst-close').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close();});})();
 </script>
+<script type="module" src="/emu/app.js"></script>
 </body>
 </html>

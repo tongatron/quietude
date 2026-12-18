@@ -107,7 +107,7 @@ src/ui/spectrum.[ch]   256-point integer FFT -> 24 bars; spectrum_tables.h is ge
 tests/                 check.h, spectrum_test.c (the noise), ui_test.c (the analyser), run.sh
 tools/gen_tables.py    writes src/ui/spectrum_tables.h
 platform/ web/ tools/  foma's (build.py, flash.py, ...): not ours
-deploy/                patch_emulator.py: run on build/web/index.html before publishing the site, so /emulator/ opens only inside the home's iframe (?embed=1) and redirects to the home otherwise
+deploy/                make_emu.py: turns foma's build/web into the files the pages load (/emu/app.js ...): run `python3 deploy/make_emu.py build/web DIR` after every build and publish DIR as site/emu/ with docs/emu.css. The site has no page for the emulator: it sits inside docs/index.html and docs/design.html (markup in docs/emu-snippet.html)
 docs/                  design.html (Italian), foma.md
 ```
 
