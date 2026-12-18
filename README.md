@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/media/logo.jpg" width="220" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-github-dark.png">
+    <img src="docs/media/logo-readme.png" width="320" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave">
+  </picture>
 </p>
 
 <h1 align="center">Quietude</h1>
@@ -25,16 +28,22 @@
 Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.
 
 <p align="center">
-  <img src="docs/media/home.png" width="160" alt="Quietude's home screen on the FM-1: the name on pink, bars rising and falling">
-  <img src="docs/media/rain.png" width="160" alt="Scene 4 RAIN: the colour PINK, four small values, raindrops falling">
-  <img src="docs/media/fire.png" width="160" alt="Scene 8 FIRE: flames under the values">
-  <img src="docs/media/toast.png" width="160" alt="KNOB4 turned: SLEEP TIMER 30 MIN in big figures">
-  <img src="docs/media/bars.png" width="160" alt="The spectrum's bars of pink noise">
+  <img src="docs/media/home.png" width="128" alt="Quietude's home screen on the FM-1: the name on pink, bars rising and falling">
+  <img src="docs/media/toast.png" width="128" alt="KNOB4 turned: SLEEP TIMER 15 MIN in big figures">
+  <img src="docs/media/bars.png" width="128" alt="The spectrum's bars of pink noise">
+  <img src="docs/media/bright.png" width="128" alt="Max bright: a white screen with the sleep timer">
+  <img src="docs/media/rain.png" width="128" alt="RAIN: raindrops fall and rings spread where they land">
+  <img src="docs/media/fire.png" width="128" alt="FIRE: embers, flames and sparks that rise and cool">
   <br>
-  <img src="docs/media/sea-full.png" width="160" alt="The sea on the whole screen: waves with light crests">
-  <img src="docs/media/fire-full.png" width="160" alt="The fire on the whole screen">
-  <img src="docs/media/bright.png" width="160" alt="Max bright: a white screen with the sleep timer 29:41">
+  <img src="docs/media/sea-full.png" width="128" alt="SEA on the whole screen: three swells one behind the other, foam on the nearest">
+  <img src="docs/media/fire-full.png" width="128" alt="FIRE on the whole screen">
+  <img src="docs/media/womb-full.png" width="128" alt="WOMB: the heart swells and a ring leaves it on every beat">
+  <img src="docs/media/train-full.png" width="128" alt="TRAIN: a night ride, poles and wires, far lights, sleepers under the rails">
+  <img src="docs/media/crickets-full.png" width="128" alt="CRICKETS: fireflies that glow and fade, grass at the bottom">
+  <img src="docs/media/thunder-full.png" width="128" alt="THUNDER: dark rain and a branching bolt that lights the sky">
 </p>
+
+The screens of version 0.12: the home, a control turned, the spectrum, max bright, and the animations of rain, fire, sea, womb, train, crickets and thunder (the other textures have theirs too).
 
 ## Why a white noise machine
 

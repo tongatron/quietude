@@ -90,12 +90,13 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 ## Layout
 
 ```
-firmware.json          name QUIETUDE, version, identity FM-1_95 (+ the minor version's last digit: 0.11 is FM-1_951, and 0.21 would be too: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
+firmware.json          name QUIETUDE, version, identity FM-1_95 (+ the minor version's last digit: 0.12 is FM-1_952, and 0.22 would be too: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
 src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, GLO held max bright (white screen, timer big, every light on; excludes night mode), lit buttons that have a function, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
 ARP screen        (main.c) three presses: audio() time per block against the 5805 us a block lasts (average, maximum, blocks too slow); the screen (time to draw a frame with micros(), longest pass of loop() before a save); off. The emulator's micros() reads 0: the figures come from the chip
 src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan, stream, womb heart, train, crickets, thunder), any height: the band or the whole screen; integer maths (tests/viz_test.c); main.c draws them, the pink home and the control toasts
+                       the drawing of each texture's animation is one function in src/main.c (anim_fire, anim_rain, anim_sea, anim_wind, anim_fan, anim_stream, anim_womb, anim_train, anim_crickets, anim_thunder); from 0.12: fire with sparks, rain with rings, three swells, snaking wind, bladed fan with wake, rippling stream, womb with a ring per beat, night train, glowing fireflies, branching lightning
 src/ui/keylock.[ch]    key lock: REC held 2 s (tests/keylock_test.c)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
 src/dsp/wakeup.[ch]    gentle wake-up (EDIT): 4..10 h after PLAY the sound returns from nothing, grows over 10 min, tone +6 steps; counts millis(); needs a sleep timer (tests/wakeup_test.c)
@@ -122,6 +123,7 @@ docs/                  design.html (Italian), foma.md
   expectation, not a reading. Not listened to on the FM-1.
 - Screen cost of the spectrum (a 64-row dirty band at ~12 frames a second) is estimated from foma's "0.3 ms a row", not
   measured; 0.10's ARP second page reads it on the chip (DRAW avg / max, PASS max): nobody has read it yet.
+- **The ten animations new in 0.12** are checked in the emulator (band and whole screen), not read on the chip: sea, womb and train redraw more rows than before, so the DRAW figures on the ARP screen's second page may be higher than for 0.11. Nobody has read them.
 - foma's emulator plays the sound; it does not prove the chip's timing.
 - Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
   the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: battery, a whole night, the screen cost. The audio load is read: 24-25 % of a block.
