@@ -366,10 +366,10 @@ static void splash_start(void) {
   int x = (SCREEN_W - text_width(t, FONT_BIG)) / 2;
   text(x + 3, 43, t, DEEP, FONT_BIG);
   text(x, 40, t, WHITE, FONT_BIG);
-  draw_centered(0, SCREEN_W, 84, "NOISE MACHINE", DEEP, FONT_SMALL);
+  text((SCREEN_W - text_width("NOISE MACHINE", FONT_SMALL)) / 2, 84, "NOISE MACHINE", DEEP, FONT_SMALL); /* on the pink: no black box */
   rect(60, 106, 120, 2, WHITE);
-  draw_centered(0, SCREEN_W, 208, "WHITE  PINK  BROWN", DEEP, FONT_SMALL);
-  draw_centered(0, SCREEN_W, 224, "FM-1  V" FRUSCIO_VERSION, WHITE, FONT_SMALL);
+  text((SCREEN_W - text_width("WHITE  PINK  BROWN", FONT_SMALL)) / 2, 204, "WHITE  PINK  BROWN", DEEP, FONT_SMALL);
+  text((SCREEN_W - text_width("FM-1  V" FRUSCIO_VERSION, FONT_SMALL)) / 2, 222, "FM-1  V" FRUSCIO_VERSION, WHITE, FONT_SMALL);
 }
 
 static void splash_frame(uint32_t el) { /* the bars swell in, then ripple */

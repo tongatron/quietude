@@ -1,84 +1,130 @@
-# Fruscio
+<p align="center">
+  <img src="docs/media/home.png" width="240" alt="Fruscio's home screen on the FM-1: the name on pink, bars rising and falling">
+</p>
 
-Home page, emulator and download: https://fm1-whitenoise.tongatron.org/
+<h1 align="center">Fruscio</h1>
 
-A noise machine for the [M-VAVE FM-1](https://m-vave.com): white, pink and brown noise, made live (there is no loop
-to hear repeat), with a spectrum on the 240 x 240 screen. Firmware, built on [foma](https://github.com/konsumer/foma).
+<p align="center"><b>A noise machine for the M-VAVE FM-1.</b><br>White, pink and brown noise, rain, sea, wind, fan and fire, made live: nothing loops.</p>
 
-> **Status: builds with the FM-1 toolchain and runs in the emulator; installed and working on a real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB; not tried on other variants).**
-> The sound and the screen's analyser are measured on a computer (tables below). `./fm1 build` passes (code 54 of
-> 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator shows the screen and the spectrum while playing.
-> Nothing has been installed on an FM-1, and the sound has not been listened to.
+<p align="center">
+  <a href="https://github.com/tongatron/FM1-whitenoise/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/FM1-whitenoise?label=release" alt="Latest release"></a>
+  <a href="LICENSING.md"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-blue" alt="Licence: GPL-3.0-only"></a>
+  <img src="https://img.shields.io/badge/device-M--VAVE%20FM--1-ff8fa6" alt="Device: M-VAVE FM-1">
+  <a href="https://github.com/konsumer/foma"><img src="https://img.shields.io/badge/built%20on-foma-555" alt="Built on foma"></a>
+</p>
 
-## What it does now
+<p align="center">
+  <a href="https://fm1-whitenoise.tongatron.org/"><b>The page</b></a>:
+  <a href="https://fm1-whitenoise.tongatron.org/#try">try it in the browser</a> ·
+  <a href="https://fm1-whitenoise.tongatron.org/#install">install</a> ·
+  <a href="https://fm1-whitenoise.tongatron.org/#use">how to use</a> ·
+  <a href="https://fm1-whitenoise.tongatron.org/#tech">technical</a> ·
+  <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions</a>
+</p>
 
-| Control | |
+Fruscio (Italian for “rustle”) turns the FM-1 into a bedside noise machine. Every sound is generated as it plays, so
+there is no loop for the ear to learn: white, pink and brown noise and every shade between, five textures (rain, sea,
+wind, fan, fire) mixed in any amount, a tone control, stereo width. A sleep timer fades it out over the last minute.
+The screen shows an animation of what plays, and the panel lights only the buttons that do something.
+
+<p align="center">
+  <img src="docs/media/rain.png" width="160" alt="Scene 4 RAIN: the colour PINK, four small values, raindrops falling">
+  <img src="docs/media/fire.png" width="160" alt="Scene 8 FIRE: flames under the values">
+  <img src="docs/media/toast.png" width="160" alt="KNOB4 turned: SLEEP TIMER 30 MIN in big figures">
+  <img src="docs/media/bars.png" width="160" alt="The spectrum's bars of pink noise">
+  <br>
+  <img src="docs/media/sea-full.png" width="160" alt="The sea on the whole screen: waves with light crests">
+  <img src="docs/media/fire-full.png" width="160" alt="The fire on the whole screen">
+  <img src="docs/media/bright.png" width="160" alt="Max bright: a white screen with the sleep timer 29:41">
+</p>
+
+## Install
+
+1. Download `fruscio-0.6.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
+   [the latest release](https://github.com/tongatron/FM1-whitenoise/releases/latest).
+2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
+   [the browser installer](https://fm1-whitenoise.tongatron.org/emulator/#install).
+3. Wait until it restarts by itself. Then press **PLAY**.
+
+> [!WARNING]
+> Tested on one FM-1: bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB. Not tried on units
+> with the newer flash. Installing firmware is at your own risk: back up your FM-1 and know how to go back to the
+> official firmware (V15) first. If it does not start, hold **OCT−** while switching on: the USB rescue.
+
+## Controls
+
+| Control | Does |
 | --- | --- |
-| PLAY | start / stop, with a 2 s fade each way |
-| KNOB1 | colour: 0 white, 64 pink (-3 dB/octave), 128 brown (-6 dB/octave), smooth in between |
-| KNOB2 | stereo width: 0 mono .. 100 two independent noises |
-| KNOB3 | level trim, 0 .. 100 |
-| MASTER | the FM-1's volume (the platform applies it) |
+| **PLAY** | start / stop, with a 2 s fade (blinks while stopped) |
+| **MASTER** | volume |
+| **KNOB1** | colour: 0 white, 64 pink, 128 brown |
+| **KNOB2** | stereo width: mono to two independent noises |
+| **KNOB3** | level |
+| **KNOB4** | sleep timer: off, 15, 30, 45, 60, 90, 120, 180 minutes; the last minute fades out |
+| **SELECT** | tone: −50 dark to +50 bright |
+| **PRESETS** | texture: none, rain, sea, wind, fan, fire |
+| **ALGORITHM** | texture amount, 0 to 100 % |
+| **White keys F3–F4** | eight scenes: white, pink, brown, rain, sea, wind, fan, fire |
+| **SEL** | factory scenes or your own eight |
+| **SAVE**, then a key | save the sound on that key |
+| **FX** | the picture: animation, spectrum bars, animation on the whole screen |
+| **HOME** held 1 s | night mode: screen and lights off, a touch lights it for 5 s |
+| **GLO** held 1 s | max bright: white screen, the timer big, every light on |
+| **REC** held 2 s | key lock (MASTER still works) |
+| **ARP** | audio load: time per block, measured on the chip |
 
-Every colour comes out at the same RMS (-15 dBFS before level and MASTER). Settings are saved to flash, only when
-nothing is playing.
+Turn any control and its name and value appear big for a moment. The full guide is on
+[the page](https://fm1-whitenoise.tongatron.org/#use).
 
-## What was measured (`tests/run.sh`, on a computer)
+## Try it without an FM-1
+
+[The page](https://fm1-whitenoise.tongatron.org/#try) runs this firmware, compiled to WebAssembly, in the browser:
+press **Switch on**, then **PLAY**. The keys `Z X C V B N M ,` play the scenes.
+
+## Measured
 
 | | Result | Limit |
 | --- | --- | --- |
-| Slope 100 Hz .. 10 kHz, white / pink / brown | +0.01 / -3.00 / -5.95 dB/octave | 0 / -3 / -6, +-0.5 |
-| RMS across colour 0 .. 128 and width 0 .. 100 % | within 0.08 dB | within 1 dB |
-| Left / right correlation, full width / mono | +0.004 / 1.0000 | < 0.02 / > 0.999 |
-| DC | -79.8 dBFS or better | below -60 dBFS |
-| Peak after 10 min of brown noise in mono at full level | 26 948 of 32 767, 0.002 % of samples in the soft-clip knee | never on the rail |
-| Screen analyser, full-scale sine on a one-bin bar | 62 of 64, right bar for 7 test frequencies | 62 +-4 |
-| Screen analyser, noise slope white / pink / brown | -0.01 / -3.19 / -6.41 dB/octave | +-0.8 / 0.8 / 1.2 |
+| Slope 100 Hz .. 10 kHz, white / pink / brown | +0.01 / −3.00 / −5.95 dB/octave | 0 / −3 / −6, ±0.5 |
+| Level across colour, width, textures, tone | within 1 dB of −15 dBFS (noise within 0.08 dB) | 1 dB |
+| DC | −79.8 dBFS or better | below −60 dBFS |
+| Headroom: 10 min of brown mono at full level | never on the rail; 0.002 % in the soft-clip knee | never on the rail |
+| **Audio load on a real FM-1** (ARP screen, texture 85 % + tone) | **24–25 % of each 5.8 ms block, 0 of 39 111 blocks late** | under 100 % |
+| Size | code 65 of 567 KiB, RAM 19 of 96 KiB | |
 
-The tests also run under the undefined-behaviour sanitizer (`tests/run.sh --sanitize`) and compile the DSP with
-`-mgeneral-regs-only`, which fails on any floating point.
+About 91 000 automated checks run on the computer (`tests/run.sh`), on the very C files the FM-1 runs, also under
+the undefined-behaviour sanitizer and with floating point forbidden. Not measured yet: a whole night, the battery, the
+screen's drawing time on the chip, the newer flash variant.
 
-## Measured on the chip
+## Build
 
-The ARP screen of 0.3 reads how long `audio()` takes per block. On one FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash
-`0x856014 (old)`), three settings, all with a texture at 85 %: FIRE, tone -10, colour 72: average 1457 us, maximum
-1462 us, 0 of 21639 blocks too slow; WIND, tone +50 (the brightest), colour 104: average 1403, maximum 1461, 0 of 13738;
-FIRE, tone -10, colour 0 (white): average 1455, maximum 1461, 0 of 3734. That is **24-25 % of the 5805 us a block
-lasts**, about four times of margin. The two extremes of the tone and a white and a mixed colour are covered; plain noise
-with no texture was not read (on the host it costs about half as much).
-
-## What was not measured
-
-- Hours of running, and the battery. (The audio load was read on an FM-1: see above.)
-- How long drawing the spectrum takes on the real screen (estimated from foma's 0.3 ms a row).
-- Anything about how it sounds, in the emulator or on the built-in speaker or headphones.
-
-## Develop
-
-Only Docker is needed for the firmware; the DSP tests need only a C compiler.
+Only Docker is needed for the firmware; the tests need only a C compiler.
 
 ```sh
-tests/run.sh          # the noise and the analyser, on this computer
-./fm1 dev             # http://localhost:8000: the emulator, rebuilds when you save
-./fm1 build           # build/fruscio-0.6.fwsc and the site in build/web
+tests/run.sh          # every host test
+./fm1 dev             # the emulator on http://localhost:8000, rebuilt on save
+./fm1 build           # build/fruscio-VERSION.fwsc and the site in build/web
 ```
 
-`CLAUDE.md` is the working agreement for Claude Code (and a short map for people): the chip's rules, what "done"
-means, and how the level matching is calibrated. `docs/design.html` is the design page (in Italian): the interface,
-the roadmap, the tools.
+| Path | What |
+| --- | --- |
+| `src/main.c` | the panel and the screen |
+| `src/dsp/` | noise, textures, tone, the engine, the sleep timer: integer C99, no platform headers |
+| `src/ui/` | the spectrum, the animations, scenes, night mode, key lock |
+| `tests/` | the host tests and `run.sh` |
+| `docs/index.html` | [the page](https://fm1-whitenoise.tongatron.org/); `docs/design.html` the design notes (Italian) |
+| `platform/`, `web/`, `tools/` | foma's: the platform, the emulator page, the build |
 
-## Installing on an FM-1
+`CLAUDE.md` is the working agreement for Claude Code, which wrote this firmware with the author: the chip's rules,
+what "done" means, how the level matching is calibrated.
 
-Not done yet, and it is your call: installing firmware is at your own risk. foma's page installs from Chrome or Edge
-over USB. If the FM-1 does not start, hold OCT- while switching it on (the USB rescue) and install from the page again.
-Read `docs/foma.md` ("Commands" and "When it goes wrong") first: it also covers going back to the stock firmware.
+## Releases
 
-## Not built yet
+Each version is a [GitHub release](https://github.com/tongatron/FM1-whitenoise/releases) with its `.fwsc` package
+attached. The package identity is `FM-1_95` and the minor version's last digit (0.6 is `FM-1_956`).
 
-Nothing: every item of the design page's roadmap is built. What is left is listening, tuning, and long runs.
-See `docs/design.html`.
+## Licence
 
-## License
-
-GPL-3.0-only, as foma. Credits and third-party parts: [LICENSING.md](LICENSING.md). "M-VAVE" and "FM-1" belong to their
-owners; this project is not made or endorsed by them.
+GPL-3.0-only, as foma. Credits and third-party parts: [LICENSING.md](LICENSING.md). Made by
+[tongatron](https://tongatron.org). "M-VAVE" and "FM-1" belong to their owners; this project is not made or endorsed by
+them.
