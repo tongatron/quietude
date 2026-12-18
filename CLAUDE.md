@@ -90,11 +90,11 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 ## Layout
 
 ```
-firmware.json          name FRUSCIO, version, identity FM-1_95; usb_audio / trs_midi / midi_clock are off (not used)
+firmware.json          name FRUSCIO, version, identity FM-1_95 (+ the minor version's last digit: 0.10 is FM-1_950, and 0.20 would be too: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
 src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, GLO held max bright (white screen, timer big, every light on; excludes night mode), lit buttons that have a function, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
-ARP screen        (main.c) audio() time per block against the 5805 us a block lasts: average, maximum, blocks too slow
+ARP screen        (main.c) three presses: audio() time per block against the 5805 us a block lasts (average, maximum, blocks too slow); the screen (time to draw a frame with micros(), longest pass of loop() before a save); off. The emulator's micros() reads 0: the figures come from the chip
 src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan, stream, womb heart, train, crickets, thunder), any height: the band or the whole screen; integer maths (tests/viz_test.c); main.c draws them, the pink home and the control toasts
 src/ui/keylock.[ch]    key lock: REC held 2 s (tests/keylock_test.c)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
@@ -120,7 +120,7 @@ docs/                  design.html (Italian), foma.md
   (wake-up with hours shrunk to seconds), not read on the chip: on the host a block costs within 11 % of fire's, so ~24-27 % is an
   expectation, not a reading. Not listened to on the FM-1.
 - Screen cost of the spectrum (a 64-row dirty band at ~12 frames a second) is estimated from foma's "0.3 ms a row", not
-  measured.
+  measured; 0.10's ARP second page reads it on the chip (DRAW avg / max, PASS max): nobody has read it yet.
 - foma's emulator plays the sound; it does not prove the chip's timing.
 - Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
   the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: battery, a whole night, the screen cost. The audio load is read: 24-25 % of a block.

@@ -12,7 +12,8 @@
  *   KEYS     the first eight white keys (F3 .. F4) play scenes: the factory's, or the user's after SEL
  *   SEL      switches between the factory's and the user's scenes
  *   SAVE     then a scene key: store the present sound in that user slot
- *   ARP      the audio load, measured on the chip: how long audio() takes against the 5805 us a block lasts
+ *   ARP      the load, measured on the chip, in three presses: the audio (how long audio() takes against the 5805 us a block
+ *            lasts), then the screen (how long each frame takes to draw, and the longest pass of loop()), then off
  *   FX       the picture: the texture's animation under the values -> the spectrum's bars -> the animation on the whole screen
  *            (one for each texture; the grain of the noise without a texture). Any control that turns shows its name
  *            and value big for 1.5 s.
@@ -260,7 +261,7 @@ static void update_bars(int live) {
 /* ---- the picture (FX), three views: the animation of the texture under the values, the spectrum's bars under the
  * values, or the animation on the whole screen with only a line of text above and below. Drawn the same way as the
  * bars: only what moved. */
-#define FRUSCIO_VERSION "0.9"
+#define FRUSCIO_VERSION "0.10"
 #define FULL_Y 24 /* the whole-screen animation: rows 24 .. 215 */
 static int viz_y0 = BARS_BASE - VIZ_H, viz_h = VIZ_H;
 static uint8_t viz_reset = 1, viz_blank = 1;
@@ -493,6 +494,7 @@ static int clamp_int(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi :
 #define FADE_STEP (FADE_ONE / FADE_MS) /* per millisecond */
 
 /* The ARP screen, in the place of the spectrum: four lines of the audio load. */
+static int stats_y0 = BARS_BASE - SPEC_H; /* the top of the first line: the spectrum's place, or under the colour name */
 static void stats_line(int row, const char *label, uint32_t a, const char *mid, uint32_t b, const char *tail) {
   char t[28], n[12];
   int i = 0;
@@ -506,8 +508,8 @@ static void stats_line(int row, const char *label, uint32_t a, const char *mid, 
     for (const char *c = tail; *c; c++) t[i++] = *c;
   }
   t[i] = 0;
-  rect(0, BARS_BASE - SPEC_H + row * 16, SCREEN_W, 16, BLACK);
-  text(8, BARS_BASE - SPEC_H + row * 16, t, row == 3 && b > 0 ? WHITE : ACCENT, FONT_SMALL);
+  rect(0, stats_y0 + row * 16, SCREEN_W, 16, BLACK);
+  text(8, stats_y0 + row * 16, t, row == 3 && b > 0 ? WHITE : ACCENT, FONT_SMALL);
 }
 
 /* The toast: while a control turns, what it is and its value, big, in the place of the four small values (on the
@@ -713,7 +715,9 @@ void loop(void) {
   static int drawn_sleep = -1;
   static int drawn_fade = -1, drawn_master = -1, screen_lit = 1, master_seen = -1, drawn_title = -1;
   static uint32_t armed_at, stats_at, last_sum, last_blocks, max_all;
-  static uint8_t stats_on;
+  static uint8_t stats_on; /* ARP: 0 off, 1 the audio's load, 2 the screen's */
+  static uint32_t draw_sum, draw_n, draw_max, draw_max_all, pass_max, pass_max_all, pass0;
+  pass0 = micros();
   uint32_t now = millis(), dt = now - last_ms, raw_dt = dt;
   last_ms = now;
   if (dt > 100) {
@@ -790,15 +794,21 @@ void loop(void) {
     }
   }
   if (btn_p(BTN_ARP)) {
-    stats_on = !stats_on;
+    stats_on = (uint8_t)((stats_on + 1) % 3);
     max_all = 0, prof_max = 0, prof_over = 0;
     last_sum = prof_sum, last_blocks = prof_blocks;
+    draw_sum = draw_n = draw_max = draw_max_all = pass_max = pass_max_all = 0;
     stats_at = 0;
     viz_reset = 1, viz_blank = 0;
     if (screen_lit) {
-      rect(0, BARS_BASE - SPEC_H, SCREEN_W, SPEC_H, BLACK); /* the spectrum's place */
-      for (int b = 0; b < SPEC_BARS; b++) {
-        shown[b] = 0;
+      if (stats_on == 0) {
+        draw_all(); /* the page that covered the values is gone */
+        drawn_fade = drawn_master = -1, drawn_sleep = -99;
+      } else {
+        rect(0, BARS_BASE - SPEC_H, SCREEN_W, SPEC_H, BLACK); /* the spectrum's place */
+        for (int b = 0; b < SPEC_BARS; b++) {
+          shown[b] = 0;
+        }
       }
     }
   }
@@ -905,7 +915,7 @@ void loop(void) {
     if (toast_ctl && now - toast_at > TOAST_MS) {
       toast_ctl = 0;
     }
-    if (screen_lit && (toast_ctl != drawn_ctl || (toast_ctl && toast_at != drawn_at))) {
+    if (screen_lit && stats_on != 2 && (toast_ctl != drawn_ctl || (toast_ctl && toast_at != drawn_at))) {
       drawn_ctl = toast_ctl, drawn_at = toast_at;
       draw_values();
     }
@@ -1006,8 +1016,9 @@ void loop(void) {
     drawn_fade = fade_pct, drawn_master = master, drawn_sleep = sleep_shown, drawn_wake = wake_shown;
     draw_status(play, fade_pct, &timer);
   }
-  if (stats_on && screen_lit && now - stats_at >= 500) {
+  if (stats_on == 1 && screen_lit && now - stats_at >= 500) {
     stats_at = now;
+    stats_y0 = BARS_BASE - SPEC_H;
     uint32_t sum = prof_sum, blocks = prof_blocks, m = prof_max, over = prof_over;
     prof_max = 0;
     if (m > max_all) {
@@ -1025,13 +1036,46 @@ void loop(void) {
     stats_line(2, "A BLOCK LASTS ", BLOCK_US, " US", 0, 0);
     stats_line(3, "TOO SLOW: ", over, " OF ", blocks, " BLOCKS");
   }
-  if (!stats_on && screen_lit && now - bars_at >= (view == VIEW_FULL ? 120u : 80u)) { /* the whole screen: fewer frames, more rows */
+  if (stats_on != 1 && screen_lit && now - bars_at >= (view == VIEW_FULL ? 120u : 80u)) { /* the whole screen: fewer frames, more rows */
     bars_at = now;
+    uint32_t t0 = micros();
     if (view == VIEW_BARS) {
       update_bars(active);
     } else {
       viz_update(active);
     }
+    uint32_t d = micros() - t0; /* what drawing this frame took: it is the loop's longest job */
+    draw_sum += d, draw_n++;
+    if (d > draw_max) {
+      draw_max = d;
+    }
+  }
+  {
+    uint32_t pd = micros() - pass0; /* this pass of loop(), before a flash save */
+    if (pd > pass_max) {
+      pass_max = pd;
+    }
+  }
+  if (stats_on == 2 && screen_lit && now - stats_at >= 500 && draw_n) { /* the screen's page: under the colour name, or the title row on the whole screen */
+    stats_at = now;
+    if (draw_max > draw_max_all) {
+      draw_max_all = draw_max;
+    }
+    if (pass_max > pass_max_all) {
+      pass_max_all = pass_max;
+    }
+    if (view == VIEW_FULL) {
+      char t[40];
+      int i = 0;
+      cat(t, &i, "DRAW "), cat_int(t, &i, (int)(draw_sum / draw_n), 0), cat(t, &i, " MAX "), cat_int(t, &i, (int)draw_max_all, 0), cat(t, &i, " US");
+      draw_centered(0, SCREEN_W, 4, t, ACCENT, FONT_SMALL);
+    } else {
+      stats_y0 = TOAST_Y;
+      stats_line(0, "DRAW AVG ", draw_sum / draw_n, " US", 0, 0);
+      stats_line(1, "DRAW MAX ", draw_max_all, " US", 0, 0);
+      stats_line(2, "PASS MAX ", pass_max_all, " US", 0, 0);
+    }
+    draw_sum = draw_n = draw_max = pass_max = 0;
   }
 
   /* save, but only in silence */

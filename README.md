@@ -60,7 +60,7 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 
 ## Install
 
-1. Download `fruscio-0.9.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
+1. Download `fruscio-0.10.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/FM1-whitenoise/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
    [the browser installer](https://fm1-whitenoise.tongatron.org/emulator/#install).
@@ -92,7 +92,7 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 | **HOME** held 1 s | night mode: screen and lights off, a touch lights them for 5 s |
 | **GLO** held 1 s | max bright: white screen, the timer big, every light on |
 | **REC** held 2 s | key lock (MASTER still works) |
-| **ARP** | audio load: time per block, measured on the chip |
+| **ARP** | load, measured on the chip: press once for the audio (time per block), twice for the screen (time to draw a frame, longest pass), a third time to leave |
 
 Turn any control and its name and value appear big for a moment. The full guide is on
 [the page](https://fm1-whitenoise.tongatron.org/#use).
@@ -142,7 +142,7 @@ what "done" means, how the level matching is calibrated.
 ## Releases
 
 Each version is a [GitHub release](https://github.com/tongatron/FM1-whitenoise/releases) with its `.fwsc` package
-attached. The package identity is `FM-1_95` and the minor version's last digit (0.9 is `FM-1_959`).
+attached. The package identity is `FM-1_95` and the minor version's last digit (0.10 is `FM-1_950`).
 
 ## Licence
 

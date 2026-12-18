@@ -72,12 +72,12 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <main class="page">
 
 <header>
- <p><span class="label">Firmware 0.9</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
+ <p><span class="label">Firmware 0.10</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
  <h1>Fruscio turns the FM-1 into a white noise machine</h1>
  <p class="lead">Fruscio (Italian for “rustle”) is open firmware for the M-VAVE FM-1 pocket synthesizer. It plays white, pink and brown noise and ten natural textures, generated live as you listen: nothing is a recording, so nothing ever loops. A sleep timer fades it out while you fall asleep, and the screen shows an animation of the sound.</p>
  <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Try it here in the browser, then install it with M-Flasher.</p>
  <div class="cta">
-  <a class="btn primary big" href="#install">Download 0.9</a>
+  <a class="btn primary big" href="#install">Download 0.10</a>
   <a class="btn big" href="https://github.com/tongatron/FM1-whitenoise">Source on GitHub</a>
   <a class="btn big" href="https://tongatron.org">tongatron.org</a>
  </div>
@@ -202,7 +202,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
     <tr><td>HOME held 1 s</td><td>Night mode</td><td>screen and lights off; a touch lights the screen and the buttons for 5 s; hold again to leave</td></tr>
     <tr><td>GLO held 1 s</td><td>Max bright</td><td>white screen with the timer big, every key and button lit; hold again to leave. Night mode and max bright exclude each other</td></tr>
     <tr><td>REC held 2 s</td><td>Key lock</td><td>“LOCKED”, REC lit; hold again to unlock. MASTER still works</td></tr>
-    <tr><td>ARP</td><td>Audio load</td><td>a measuring screen: time per audio block, average and maximum, and blocks too slow</td></tr>
+    <tr><td>ARP</td><td>Load</td><td>a measuring screen, three presses: the audio (time per block, average and maximum, blocks too slow), then the screen (time to draw a frame, longest pass of the main loop), then off</td></tr>
    </table>
    <p class="small">The buttons that do something are lit. PLAY blinks while stopped, SAVE blinks fast while it waits for a key, REC blinks while the panel is locked. The other buttons and keys do nothing. Settings are written to memory only when the sound is stopped, two seconds after the last change: if you switch off while it plays, the last change may be lost.</p>
   </div>
@@ -255,13 +255,13 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <h2>Install</h2>
  <div class="install">
   <div class="warn"><b>Read this first.</b> Fruscio has been tested on one FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, flash chip <code>0x856014 (old)</code>, 1 MiB. It has not been tried on FM-1 units with the newer flash. You install it at your own risk. Back up your FM-1 and make sure you know how to go back to the official firmware (V15) first.</div>
-  <p><a class="btn primary big" href="/download/fruscio-0.9.fwsc" download>Download fruscio-0.9.fwsc</a></p>
-  <p class="small">Version 0.9 · identity FM-1_959 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions on GitHub</a></p>
+  <p><a class="btn primary big" href="/download/fruscio-0.10.fwsc" download>Download fruscio-0.10.fwsc</a></p>
+  <p class="small">Version 0.10 · identity FM-1_950 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions on GitHub</a></p>
   <h3>With M-Flasher</h3>
   <ol>
    <li>Download the file above.</li>
    <li>Connect the FM-1 to the computer with a USB cable and open M-Flasher.</li>
-   <li>Choose <code>fruscio-0.9.fwsc</code> and confirm.</li>
+   <li>Choose <code>fruscio-0.10.fwsc</code> and confirm.</li>
    <li>Wait until it finishes, without unplugging or switching off. The FM-1 restarts by itself.</li>
   </ol>
   <p class="small">These M-Flasher steps are generic: its own documentation was not found. The <code>.fwsc</code> format is the one the other FM-1 flashers use.</p>
@@ -283,7 +283,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
   <tr><td>CPU load on the chip</td><td class="ok">measured</td><td>24–25 % of each audio block in three heavy settings</td></tr>
   <tr><td>Newer flash variant</td><td class="unk">not tried</td><td></td></tr>
   <tr><td>A whole night, battery life</td><td class="unk">not measured</td><td></td></tr>
-  <tr><td>Screen drawing time on the chip</td><td class="unk">not measured</td><td>the whole-screen animations redraw more rows; if the panel feels slow, use the band view</td></tr>
+  <tr><td>Screen drawing time on the chip</td><td class="unk">not read yet</td><td>0.10 can measure it: press ARP twice and read the DRAW and PASS lines; the whole-screen animations redraw more rows, so if the panel feels slow use the band view</td></tr>
  </table>
 </section>
 
