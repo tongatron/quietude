@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Fruscio: a noise machine for the M-VAVE FM-1. White, pink and brown noise, made live (no loop to hear
+/* Fruscio: a white noise machine for the M-VAVE FM-1. White, pink and brown noise, made live (no loop to hear
  * repeat), with a spectrum on the screen.
  *
  *   PLAY     start / stop, with a 2 s fade each way; its light is on while it plays
@@ -228,7 +228,7 @@ static void update_bars(int live) {
 /* ---- the picture (FX), three views: the animation of the texture under the values, the spectrum's bars under the
  * values, or the animation on the whole screen with only a line of text above and below. Drawn the same way as the
  * bars: only what moved. */
-#define FRUSCIO_VERSION "0.7"
+#define FRUSCIO_VERSION "0.8"
 #define FULL_Y 24 /* the whole-screen animation: rows 24 .. 215 */
 static int viz_y0 = BARS_BASE - VIZ_H, viz_h = VIZ_H;
 static uint8_t viz_reset = 1, viz_blank = 1;
@@ -366,7 +366,7 @@ static void splash_start(void) {
   int x = (SCREEN_W - text_width(t, FONT_BIG)) / 2;
   text(x + 3, 43, t, DEEP, FONT_BIG);
   text(x, 40, t, WHITE, FONT_BIG);
-  text((SCREEN_W - text_width("NOISE MACHINE", FONT_SMALL)) / 2, 84, "NOISE MACHINE", DEEP, FONT_SMALL); /* on the pink: no black box */
+  text((SCREEN_W - text_width("WHITE NOISE MACHINE", FONT_SMALL)) / 2, 84, "WHITE NOISE MACHINE", DEEP, FONT_SMALL); /* on the pink: no black box */
   rect(60, 106, 120, 2, WHITE);
   text((SCREEN_W - text_width("WHITE  PINK  BROWN", FONT_SMALL)) / 2, 204, "WHITE  PINK  BROWN", DEEP, FONT_SMALL);
   text((SCREEN_W - text_width("FM-1  V" FRUSCIO_VERSION, FONT_SMALL)) / 2, 222, "FM-1  V" FRUSCIO_VERSION, WHITE, FONT_SMALL);

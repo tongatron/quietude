@@ -1,4 +1,4 @@
-# Fruscio: noise machine firmware for the M-VAVE FM-1
+# Fruscio: white noise machine firmware for the M-VAVE FM-1
 
 White, pink and brown noise made live (no loop to hear repeat), with a spectrum on the screen. Built on
 [foma](https://github.com/konsumer/foma) (GPL-3.0-only): `platform/` is foma's, vendored, and is not ours to change.

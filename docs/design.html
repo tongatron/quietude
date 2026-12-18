@@ -163,7 +163,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <div class="wrap hero">
   <div>
    <p class="kick"><a href="/">← Home del progetto (in inglese)</a> · Note di progetto · Fruscio per M-VAVE FM-1</p>
-   <h1>Fruscio: la FM-1 diventa una macchina del rumore</h1>
+   <h1>Fruscio: la FM-1 diventa una white noise machine</h1>
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
@@ -279,13 +279,13 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
  <h3>Installare Fruscio sulla FM-1</h3>
  <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, chip flash <code>0x856014 (old)</code>, 1 MiB. Su altre varianti, in particolare le FM-1 con la flash nuova, non è stato provato. Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
- <p><a class="btnbig" href="/download/fruscio-0.7.fwsc" download>Scarica fruscio-0.7.fwsc</a></p>
- <p class="small">Versione 0.7 · identità FM-1_957 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <p><a class="btnbig" href="/download/fruscio-0.8.fwsc" download>Scarica fruscio-0.8.fwsc</a></p>
+ <p class="small">Versione 0.8 · identità FM-1_958 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
  <ol>
   <li>Scarica il file qui sopra sul computer.</li>
   <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
-  <li>Scegli il file <code>fruscio-0.7.fwsc</code> e conferma l'installazione.</li>
+  <li>Scegli il file <code>fruscio-0.8.fwsc</code> e conferma l'installazione.</li>
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>

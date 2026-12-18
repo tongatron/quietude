@@ -4,7 +4,7 @@
 
 <h1 align="center">Fruscio</h1>
 
-<p align="center"><b>A noise machine for the M-VAVE FM-1.</b><br>White, pink and brown noise, rain, sea, wind, fan and fire, made live: nothing loops.</p>
+<p align="center"><b>A white noise machine for the M-VAVE FM-1.</b><br>White, pink and brown noise, rain, sea, wind, fan and fire, made live: nothing loops.</p>
 
 <p align="center">
   <a href="https://github.com/tongatron/FM1-whitenoise/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/FM1-whitenoise?label=release" alt="Latest release"></a>
@@ -22,7 +22,7 @@
   <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions</a>
 </p>
 
-Fruscio (Italian for “rustle”) turns the FM-1 into a bedside noise machine. Every sound is generated as it plays, so
+Fruscio (Italian for “rustle”) turns the FM-1 into a bedside white noise machine. Every sound is generated as it plays, so
 there is no loop for the ear to learn: white, pink and brown noise and every shade between, five textures (rain, sea,
 wind, fan, fire) mixed in any amount, a tone control, stereo width. A sleep timer fades it out over the last minute.
 The screen shows an animation of what plays, and the panel lights only the buttons that do something.
@@ -38,9 +38,29 @@ The screen shows an animation of what plays, and the panel lights only the butto
   <img src="docs/media/bright.png" width="160" alt="Max bright: a white screen with the sleep timer 29:41">
 </p>
 
+## Why a white noise machine
+
+Most of what wakes us at night is a change, not a loud sound: a steady sound raises the floor, so a door or a car stands
+out less. The research is encouraging and modest:
+
+- In a randomised trial, 80 % of newborns fell asleep within five minutes with white noise, against 25 % without
+  ([Spencer et al., *Arch Dis Child*, 1990](https://pubmed.ncbi.nlm.nih.gov/2405784/)).
+- Added to recorded intensive-care noise, white noise brought brief awakenings from 48 to 16 an hour
+  ([Stanchina et al., *Sleep Medicine*, 2005](https://pubmed.ncbi.nlm.nih.gov/16139772/)).
+- New Yorkers kept awake by noise fell asleep faster and slept longer with it
+  ([Ebben et al., *Sleep Medicine*, 2021](https://pubmed.ncbi.nlm.nih.gov/34049045/)).
+- Pink noise timed to slow waves deepened deep sleep and helped memory in older adults
+  ([Papalambros et al., *Front Hum Neurosci*, 2017](https://pubmed.ncbi.nlm.nih.gov/28337134/)).
+
+But a systematic review of 38 studies rated the evidence as very low quality
+([Riedy et al., *Sleep Med Rev*, 2021](https://pubmed.ncbi.nlm.nih.gov/33007706/)), and sleep machines can be loud
+enough to harm hearing ([Hugh et al., *Pediatrics*, 2014](https://pubmed.ncbi.nlm.nih.gov/24590753/)): keep the volume
+low and the FM-1 away from the pillow, and let the sleep timer end it. More on
+[the page](https://fm1-whitenoise.tongatron.org/#why). Not medical advice.
+
 ## Install
 
-1. Download `fruscio-0.7.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
+1. Download `fruscio-0.8.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/FM1-whitenoise/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
    [the browser installer](https://fm1-whitenoise.tongatron.org/emulator/#install).
@@ -121,7 +141,7 @@ what "done" means, how the level matching is calibrated.
 ## Releases
 
 Each version is a [GitHub release](https://github.com/tongatron/FM1-whitenoise/releases) with its `.fwsc` package
-attached. The package identity is `FM-1_95` and the minor version's last digit (0.7 is `FM-1_957`).
+attached. The package identity is `FM-1_95` and the minor version's last digit (0.8 is `FM-1_958`).
 
 ## Licence
 
