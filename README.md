@@ -7,19 +7,19 @@
 <p align="center"><b>Quietude — white noise generator</b><br><i>Sound to soften the world.</i></p>
 
 <p align="center">
-  <a href="https://github.com/tongatron/FM1-whitenoise/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/FM1-whitenoise?label=release" alt="Latest release"></a>
+  <a href="https://github.com/tongatron/Quietude/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/Quietude?label=release" alt="Latest release"></a>
   <a href="LICENSING.md"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-blue" alt="Licence: GPL-3.0-only"></a>
   <img src="https://img.shields.io/badge/device-M--VAVE%20FM--1-ff8fa6" alt="Device: M-VAVE FM-1">
   <a href="https://github.com/konsumer/foma"><img src="https://img.shields.io/badge/built%20on-foma-555" alt="Built on foma"></a>
 </p>
 
 <p align="center">
-  <a href="https://fm1-whitenoise.tongatron.org/"><b>The page</b></a>:
-  <a href="https://fm1-whitenoise.tongatron.org/#try">try it in the browser</a> ·
-  <a href="https://fm1-whitenoise.tongatron.org/#install">install</a> ·
-  <a href="https://fm1-whitenoise.tongatron.org/#use">how to use</a> ·
-  <a href="https://fm1-whitenoise.tongatron.org/#tech">technical</a> ·
-  <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions</a>
+  <a href="https://quietude.tongatron.org/"><b>The page</b></a>:
+  <a href="https://quietude.tongatron.org/#try">try it in the browser</a> ·
+  <a href="https://quietude.tongatron.org/#install">install</a> ·
+  <a href="https://quietude.tongatron.org/#use">how to use</a> ·
+  <a href="https://quietude.tongatron.org/#tech">technical</a> ·
+  <a href="https://github.com/tongatron/Quietude/releases">all versions</a>
 </p>
 
 Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.
@@ -54,14 +54,14 @@ But a systematic review of 38 studies rated the evidence as very low quality
 ([Riedy et al., *Sleep Med Rev*, 2021](https://pubmed.ncbi.nlm.nih.gov/33007706/)), and sleep machines can be loud
 enough to harm hearing ([Hugh et al., *Pediatrics*, 2014](https://pubmed.ncbi.nlm.nih.gov/24590753/)): keep the volume
 low and the FM-1 away from the pillow, and let the sleep timer end it. More on
-[the page](https://fm1-whitenoise.tongatron.org/#why). Not medical advice.
+[the page](https://quietude.tongatron.org/#why). Not medical advice.
 
 ## Install
 
-1. Download `quietude-0.11.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
-   [the latest release](https://github.com/tongatron/FM1-whitenoise/releases/latest).
+1. Download `quietude-0.11.fwsc` from [the page](https://quietude.tongatron.org/#install) or from
+   [the latest release](https://github.com/tongatron/Quietude/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
-   [the browser installer](https://fm1-whitenoise.tongatron.org/emulator/#install).
+   [the browser installer](https://quietude.tongatron.org/emulator/#install).
 3. Wait until it restarts by itself. Then press **PLAY**.
 
 > [!WARNING]
@@ -93,11 +93,11 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 | **ARP** | load, measured on the chip: press once for the audio (time per block), twice for the screen (time to draw a frame, longest pass), a third time to leave |
 
 Turn any control and its name and value appear big for a moment. The full guide is on
-[the page](https://fm1-whitenoise.tongatron.org/#use).
+[the page](https://quietude.tongatron.org/#use).
 
 ## Try it without an FM-1
 
-[The page](https://fm1-whitenoise.tongatron.org/#try) runs this firmware, compiled to WebAssembly, in the browser:
+[The page](https://quietude.tongatron.org/#try) runs this firmware, compiled to WebAssembly, in the browser:
 press **Switch on**, then **PLAY**. The keys `Z X C V B N M ,` play the scenes.
 
 ## Measured
@@ -131,7 +131,7 @@ tests/run.sh          # every host test
 | `src/dsp/` | noise, textures, tone, the engine, the sleep timer: integer C99, no platform headers |
 | `src/ui/` | the spectrum, the animations, scenes, night mode, key lock |
 | `tests/` | the host tests and `run.sh` |
-| `docs/index.html` | [the page](https://fm1-whitenoise.tongatron.org/); `docs/design.html` the design notes (Italian) |
+| `docs/index.html` | [the page](https://quietude.tongatron.org/); `docs/design.html` the design notes (Italian) |
 | `platform/`, `web/`, `tools/` | foma's: the platform, the emulator page, the build |
 
 `CLAUDE.md` is the working agreement for Claude Code, which wrote this firmware with the author: the chip's rules,
@@ -139,7 +139,7 @@ what "done" means, how the level matching is calibrated.
 
 ## Releases
 
-Each version is a [GitHub release](https://github.com/tongatron/FM1-whitenoise/releases) with its `.fwsc` package
+Each version is a [GitHub release](https://github.com/tongatron/Quietude/releases) with its `.fwsc` package
 attached. The package identity is `FM-1_95` and the minor version's last digit (0.11 is `FM-1_951`).
 
 ## Licence
