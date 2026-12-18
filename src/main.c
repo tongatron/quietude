@@ -261,7 +261,7 @@ static void update_bars(int live) {
 /* ---- the picture (FX), three views: the animation of the texture under the values, the spectrum's bars under the
  * values, or the animation on the whole screen with only a line of text above and below. Drawn the same way as the
  * bars: only what moved. */
-#define QUIETUDE_VERSION "0.11"
+#define QUIETUDE_VERSION "0.12"
 #define FULL_Y 24 /* the whole-screen animation: rows 24 .. 215 */
 static int viz_y0 = BARS_BASE - VIZ_H, viz_h = VIZ_H;
 static uint8_t viz_reset = 1, viz_blank = 1;
@@ -270,7 +270,6 @@ static uint32_t viz_t, viz_rng = 0x2545F491u;
 static uint8_t fire_heat[VIZ_FW * VIZ_FHMAX], fire_shown[VIZ_FW * VIZ_FHMAX];
 static uint16_t fire_pal[16];
 static viz_drop_t drops[VIZ_DROPS_MAX];
-static int16_t sea_y[VIZ_COLS];
 static uint8_t fan_phase, grain_x[120], grain_y[120];
 static int16_t womb_w[VIZ_HMAX]; /* the half width drawn on each row of the heart's disc */
 static uint8_t train_off, bolt_on;
@@ -290,15 +289,381 @@ static void vrect(int x, int y, int w, int h, uint16_t c) {
   }
 }
 
-static void fan_blades(int phase, uint16_t c) {
-  int r = viz_h / 2 - 3, r0 = r / 4 + 3, cy = viz_y0 + viz_h / 2;
-  for (int k = 0; k < 3; k++) {
-    int a = phase + k * 85;
-    for (int w = 0; w < (viz_h > VIZ_H ? 6 : 2); w++) { /* a wedge of lines: wider on the whole screen */
-      int a0 = a + w * 3, a1 = a + 6 + w * 4;
-      line(120 + viz_sin(a0 + 64) * r0 / 128, cy + viz_sin(a0) * r0 / 128, 120 + viz_sin(a1 + 64) * r / 128, cy + viz_sin(a1) * r / 128, c);
+/* ---- the animations of the ten textures, version B. Each preset has its own function (anim_fire, anim_rain, ...), so any
+ * of them can be taken on its own. They only draw: the maths that is tested (viz.c) is the same. */
+#define SPARKS 16
+#define RIPPLES 8
+#define FLIES 120
+typedef struct {
+  int16_t x, y;
+  int8_t vx, vy;
+  uint8_t life;
+} spark_t;
+typedef struct {
+  int16_t x, y;
+  uint8_t r;
+} ripple_t;
+static spark_t sparks[SPARKS];
+static ripple_t ripples[RIPPLES];
+static uint8_t fly_life[FLIES], flash, ring_age[3], pole_off, far_off;
+static int16_t br_x[5], sea_cache[3 * VIZ_COLS];
+static uint32_t beat_seen;
+
+/* a line in animation coordinates, its ends held inside the band */
+static void vline(int x0, int y0, int x1, int y1, uint16_t c) {
+  int ymax = viz_h - 1;
+  x0 = x0 < 0 ? 0 : x0 > VIZ_W - 1 ? VIZ_W - 1 : x0, x1 = x1 < 0 ? 0 : x1 > VIZ_W - 1 ? VIZ_W - 1 : x1;
+  y0 = y0 < 0 ? 0 : y0 > ymax ? ymax : y0, y1 = y1 < 0 ? 0 : y1 > ymax ? ymax : y1;
+  line(x0, viz_y0 + y0, x1, viz_y0 + y1, c);
+}
+
+/* an ellipse outline of seg segments */
+static void vellipse(int cx, int cy, int a, int b, int seg, uint16_t c) {
+  int px = cx + a, py = cy;
+  for (int i = 1; i <= seg; i++) {
+    uint32_t ang = (uint32_t)i * 256u / (uint32_t)seg;
+    int x = cx + viz_sin(ang + 64u) * a / 127, y = cy + viz_sin(ang) * b / 127;
+    vline(px, py, x, y, c);
+    px = x, py = y;
+  }
+}
+
+static uint16_t scale565(int r, int g, int b, int k, int kmax) { /* a colour dimmed to k / kmax */
+  return RGB(r * k / kmax, g * k / kmax, b * k / kmax);
+}
+
+/* FIRE: a deeper palette (embers, red, orange, gold, a white-hot core) and sparks that leave the flames and cool as they rise */
+static void anim_fire(int amt, int big, int fh) {
+  int sc = big ? 3 : 2;
+  for (int i = 0; i < SPARKS; i++) { /* wipe a spark by asking the fire to repaint the cells under it */
+    if (sparks[i].life) {
+      for (int cy = sparks[i].y / 4; cy <= (sparks[i].y + sc - 1) / 4; cy++) {
+        for (int cx = sparks[i].x / 4; cx <= (sparks[i].x + sc - 1) / 4; cx++) {
+          if (cx >= 0 && cx < VIZ_FW && cy >= 0 && cy < fh) {
+            fire_shown[cy * VIZ_FW + cx] = 0xFF;
+          }
+        }
+      }
     }
   }
+  viz_fire_step(fire_heat, &viz_rng, amt, fh);
+  for (int y = 0; y < fh; y++) {
+    for (int x = 0; x < VIZ_FW; x++) {
+      int i = y * VIZ_FW + x, c = fire_heat[i] >> 4;
+      if (c != fire_shown[i]) {
+        fire_shown[i] = (uint8_t)c;
+        rect(x * 4, viz_y0 + y * 4, 4, 4, fire_pal[c]);
+      }
+    }
+  }
+  if (amt > 4 && viz_rand(&viz_rng) % 100u < (uint32_t)(amt / 3 + 8)) {
+    for (int i = 0; i < SPARKS; i++) {
+      if (!sparks[i].life) {
+        sparks[i].x = (int16_t)(20 + viz_rand(&viz_rng) % (VIZ_W - 40));
+        sparks[i].y = (int16_t)(viz_h - 6 - (int)(viz_rand(&viz_rng) % (uint32_t)(viz_h / 3)));
+        sparks[i].vx = (int8_t)((int)(viz_rand(&viz_rng) % 5u) - 2);
+        sparks[i].vy = (int8_t)(-(1 + (int)(viz_rand(&viz_rng) % 3u)) * (big ? 2 : 1));
+        sparks[i].life = (uint8_t)(18 + viz_rand(&viz_rng) % 30u);
+        break;
+      }
+    }
+  }
+  for (int i = 0; i < SPARKS; i++) {
+    spark_t *s = &sparks[i];
+    if (!s->life) {
+      continue;
+    }
+    s->life--, s->x = (int16_t)(s->x + s->vx), s->y = (int16_t)(s->y + s->vy);
+    if (s->y < 0 || s->x < 0 || s->x > VIZ_W - sc) {
+      s->life = 0;
+      continue;
+    }
+    vrect(s->x, s->y, sc, sc, s->life > 24 ? RGB(255, 240, 170) : s->life > 12 ? RGB(255, 150, 30) : RGB(200, 45, 0));
+  }
+}
+
+/* RAIN: drops fall; where one lands, a ring spreads over the ground and fades */
+static void anim_rain(int amt, int big, int ndrops, int nmax) {
+  int w = big ? 3 : 2, maxr = big ? 26 : 13;
+  for (int i = 0; i < RIPPLES; i++) {
+    if (ripples[i].r) {
+      vellipse(ripples[i].x, ripples[i].y, ripples[i].r, ripples[i].r / 3 + 1, 12, BLACK);
+    }
+  }
+  for (int i = 0; i < nmax; i++) {
+    vrect(drops[i].x, drops[i].y, w, drops[i].len, BLACK);
+    if (i < ndrops) {
+      int ox = drops[i].x, oy = drops[i].y;
+      viz_drop_step(&drops[i], &viz_rng, 0, amt / 25, viz_h);
+      if (drops[i].y < oy) { /* it landed */
+        for (int k = 0; k < RIPPLES; k++) {
+          if (!ripples[k].r) {
+            ripples[k].x = (int16_t)ox, ripples[k].r = 2;
+            ripples[k].y = (int16_t)(viz_h - 3 - (int)(viz_rand(&viz_rng) % (uint32_t)(viz_h / 6 + 1)));
+            break;
+          }
+        }
+      }
+      vrect(drops[i].x, drops[i].y, w, drops[i].len, RGB(120, 175, 255));
+    }
+  }
+  for (int i = 0; i < RIPPLES; i++) {
+    if (ripples[i].r) {
+      ripples[i].r++;
+      if (ripples[i].r > maxr) {
+        ripples[i].r = 0;
+      } else {
+        vellipse(ripples[i].x, ripples[i].y, ripples[i].r, ripples[i].r / 3 + 1, 12, scale565(150, 205, 255, maxr + 1 - ripples[i].r, maxr));
+      }
+    }
+  }
+}
+
+/* THUNDER: dark rain; now and then a branching bolt that lights the whole sky for two frames and fades */
+static void anim_thunder(int amt, int big, int ndrops, int nmax) {
+  int w = big ? 3 : 2, filled = 0;
+  if (!flash && viz_rand(&viz_rng) % 60u == 0) {
+    br_x[0] = bolt_x[0] = (int16_t)(40 + viz_rand(&viz_rng) % 160u);
+    for (int i = 1; i < 9; i++) {
+      bolt_x[i] = (int16_t)(bolt_x[i - 1] + (int)(viz_rand(&viz_rng) % 31u) - 15);
+    }
+    br_x[0] = bolt_x[3];
+    for (int i = 1; i < 5; i++) {
+      br_x[i] = (int16_t)(br_x[i - 1] + (int)(viz_rand(&viz_rng) % 25u) - 4 + (bolt_x[8] > bolt_x[0] ? 8 : -8));
+    }
+    flash = 3;
+  }
+  if (flash) {
+    rect(0, viz_y0, VIZ_W, viz_h, flash == 3 ? RGB(34, 42, 78) : flash == 2 ? RGB(15, 19, 38) : BLACK);
+    filled = 1;
+    if (flash >= 2) {
+      uint16_t c = flash == 3 ? RGB(255, 255, 240) : RGB(200, 200, 170);
+      for (int i = 0; i < 8; i++) {
+        vline(bolt_x[i], i * viz_h / 8, bolt_x[i + 1], (i + 1) * viz_h / 8, c);
+        vline(bolt_x[i] + 1, i * viz_h / 8, bolt_x[i + 1] + 1, (i + 1) * viz_h / 8, c);
+      }
+      for (int i = 0; i < 4; i++) {
+        vline(br_x[i], (3 + i) * viz_h / 8, br_x[i + 1], (4 + i) * viz_h / 8, c);
+      }
+    }
+    flash--;
+  }
+  for (int i = 0; i < nmax; i++) {
+    if (!filled) {
+      vrect(drops[i].x, drops[i].y, w, drops[i].len, BLACK);
+    }
+    if (i < ndrops) {
+      viz_drop_step(&drops[i], &viz_rng, 0, amt / 25, viz_h);
+      vrect(drops[i].x, drops[i].y, w, drops[i].len, RGB(90, 120, 180));
+    }
+  }
+}
+
+/* WIND: streaks that snake as they fly, the faster ones brighter */
+static void wind_streak(const viz_drop_t *d, int th, uint16_t c, uint32_t t, int fast) {
+  int amp = viz_h > VIZ_H ? 7 : 3, px = d->x, py = d->y + viz_sin((uint32_t)(px & 255) * 3u + t * 5u) * amp / 127;
+  for (int k = 1; k <= 4; k++) {
+    int x = d->x + k * d->len / 4, y = d->y + viz_sin((uint32_t)(x & 255) * 3u + t * 5u) * amp / 127;
+    vline(px, py, x, y, c);
+    if (th > 1) {
+      vline(px, py + 1, x, y + 1, c);
+    }
+    px = x, py = y;
+  }
+  (void)fast;
+}
+
+static void anim_wind(int amt, int big, int ndrops, int nmax) {
+  int boost = amt / 16 + ((viz_sin(viz_t * 3) + 127) >> 6), th = big ? 2 : 1;
+  for (int i = 0; i < nmax; i++) {
+    wind_streak(&drops[i], th, BLACK, viz_t - 1u, 0);
+    if (i < ndrops) {
+      viz_drop_step(&drops[i], &viz_rng, 1, boost, viz_h);
+      wind_streak(&drops[i], th, drops[i].speed + boost > 9 ? RGB(228, 235, 245) : RGB(150, 168, 190), viz_t, 1);
+    }
+  }
+}
+
+/* STREAM: ribbons of water that ripple as they run, with glints on top */
+static void ribbon(int row, int idx, uint16_t c, uint32_t t) {
+  int amp = viz_h > VIZ_H ? 6 : 3, px = 0, py = row + viz_sin(t * (uint32_t)(5 + idx * 2)) * amp / 127;
+  for (int k = 1; k <= 8; k++) {
+    int x = k * 30, y = row + viz_sin((uint32_t)x * 2u + t * (uint32_t)(5 + idx * 2)) * amp / 127;
+    vline(px, py, x, y, c);
+    vline(px, py + 1, x, y + 1, c);
+    px = x, py = y;
+  }
+}
+
+static void anim_stream(int amt, int big, int ndrops, int nmax) {
+  int nr = big ? 10 : 4, boost = 1 + amt / 40;
+  static const uint16_t col[3] = {RGB(35, 140, 180), RGB(80, 195, 225), RGB(25, 105, 155)};
+  for (int i = 0; i < nr; i++) {
+    ribbon((i + 1) * viz_h / (nr + 1), i, BLACK, viz_t - 1u);
+  }
+  for (int i = 0; i < nmax; i++) {
+    vrect(drops[i].x, drops[i].y, drops[i].len / 3 + 2, 2, BLACK);
+    if (i < ndrops / 2) {
+      viz_drop_step(&drops[i], &viz_rng, 1, boost, viz_h);
+    }
+  }
+  for (int i = 0; i < nr; i++) {
+    ribbon((i + 1) * viz_h / (nr + 1), i, col[i % 3], viz_t);
+  }
+  for (int i = 0; i < ndrops / 2; i++) {
+    vrect(drops[i].x, drops[i].y, drops[i].len / 3 + 2, 2, RGB(210, 245, 255));
+  }
+}
+
+/* WOMB: the heart swells with each beat and, on every beat, a ring leaves it and spreads out, fading */
+static void anim_womb(int big) {
+  int rmax = viz_h / 4, rmin = rmax * 6 / 10, cy = viz_h / 2, rlim = viz_h / 2 - 1;
+  uint32_t ms = millis();
+  for (int k = 0; k < 3; k++) {
+    if (ring_age[k]) {
+      int b = rmax + 2 + ring_age[k] * (rlim - rmax - 2) / 30;
+      vellipse(120, cy, b * 5 / 2, b, 16, BLACK);
+    }
+  }
+  for (int k = 0; k < 3; k++) { /* what was drawn is gone: the rings move on one step */
+    if (ring_age[k]) {
+      ring_age[k] = ring_age[k] >= 30 ? 0 : (uint8_t)(ring_age[k] + 1);
+    }
+  }
+  if (ms / 850u != beat_seen) { /* a new beat */
+    beat_seen = ms / 850u;
+    for (int k = 0; k < 3; k++) {
+      if (!ring_age[k]) {
+        ring_age[k] = 1;
+        break;
+      }
+    }
+  }
+  int r = rmin + (rmax - rmin) * viz_heart(ms) / 255;
+  for (int dy = -rmax; dy <= rmax; dy++) {
+    int wd = dy > r || -dy > r ? 0 : viz_isqrt(r * r - dy * dy), old = womb_w[cy + dy];
+    if (wd == old) {
+      continue;
+    }
+    uint16_t c = wd > old ? RGB(240, 95, 130) : BLACK;
+    int a = wd > old ? old : wd, b = wd > old ? wd : old;
+    vrect(120 - b, cy + dy, b - a, 1, c);
+    vrect(120 + a, cy + dy, b - a, 1, c);
+    womb_w[cy + dy] = (int16_t)wd;
+  }
+  (void)big;
+  for (int k = 0; k < 3; k++) {
+    if (ring_age[k]) {
+      int b = rmax + 2 + ring_age[k] * (rlim - rmax - 2) / 30;
+      vellipse(120, cy, b * 5 / 2, b, 16, scale565(240, 95, 130, 31 - ring_age[k], 30));
+    }
+  }
+}
+
+/* TRAIN: a night ride: far lights, telegraph poles with their wires, and the sleepers under the rails, each at its own speed */
+static void anim_train(int amt, int big) {
+  int step = 4 + amt / 12, yr1 = viz_h * 7 / 10, yr2 = viz_h * 9 / 10, yp = viz_h / 8, th = yr2 - yr1 + 6;
+  (void)big;
+  for (int k = 0; k < 4; k++) {
+    vrect(far_off + k * 80, viz_h * 5 / 12, 3, 3, BLACK);
+  }
+  for (int k = 0; k < 3; k++) {
+    vrect(pole_off + k * 96 - 96, yp, 12, yr1 - yp - 2, BLACK);
+  }
+  for (int k = 0; k < 6; k++) {
+    vrect(train_off + k * 48, yr1 - 3, 10, th, BLACK);
+  }
+  far_off = (uint8_t)((far_off + 80 - (step + 2) / 3 % 80) % 80);
+  pole_off = (uint8_t)((pole_off + 96 - step * 6 / 10 % 96) % 96);
+  train_off = (uint8_t)((train_off + 48 - step) % 48);
+  for (int k = 0; k < 4; k++) {
+    vrect(far_off + k * 80, viz_h * 5 / 12, 3, 3, RGB(235, 200, 110));
+  }
+  for (int k = 0; k < 3; k++) {
+    int x = pole_off + k * 96 - 96;
+    vrect(x + 4, yp, 3, yr1 - yp - 2, RGB(105, 78, 55));
+    vrect(x, yp + 2, 12, 2, RGB(105, 78, 55));
+  }
+  vrect(0, yp + 3, VIZ_W, 1, RGB(120, 125, 135));
+  vrect(0, yp + 8, VIZ_W, 1, RGB(120, 125, 135));
+  for (int k = 0; k < 6; k++) {
+    vrect(train_off + k * 48, yr1 - 3, 10, th, RGB(120, 85, 60));
+  }
+  vrect(0, yr1, VIZ_W, 3, RGB(200, 205, 215));
+  vrect(0, yr2, VIZ_W, 3, RGB(200, 205, 215));
+}
+
+/* CRICKETS: fireflies that glow up, hang, and fade out in one place, then light somewhere else; grass at the bottom */
+static void anim_crickets(int amt, int big) {
+  int dots = (10 + amt * 20 / 100) * (big ? 3 : 1), gh = big ? 18 : 8, ymax = viz_h - gh - 8;
+  dots = dots > FLIES ? FLIES : dots;
+  for (int i = 0; i < FLIES; i++) {
+    if (fly_life[i] != 255) {
+      vrect(grain_x[i] - 1, grain_y[i] - 1, 5, 5, BLACK);
+    }
+    if (i >= dots) {
+      fly_life[i] = 255;
+      continue;
+    }
+    if (fly_life[i] == 255 || ++fly_life[i] >= 48) {
+      fly_life[i] = fly_life[i] == 255 ? (uint8_t)(viz_rand(&viz_rng) % 48u) : 0; /* new ones start at any point of their glow */
+      grain_x[i] = (uint8_t)(2 + viz_rand(&viz_rng) % (VIZ_W - 5));
+      grain_y[i] = (uint8_t)(2 + viz_rand(&viz_rng) % (uint32_t)(ymax - 2));
+    }
+    int b = fly_life[i] < 24 ? fly_life[i] : 47 - fly_life[i];
+    if (b > 3) {
+      vrect(grain_x[i] - 1, grain_y[i] - 1, 5, 5, RGB(b * 3, b * 4, 0));
+    }
+    if (b > 6) {
+      vrect(grain_x[i], grain_y[i], 3, 3, RGB(110 + b * 6, 150 + b * 4, 20));
+    }
+  }
+}
+
+/* SEA: three swells one behind the other, each in its own blue and its own rhythm, with foam on the nearest */
+static void anim_sea(int amt, int big) {
+  int amp = (3 + amt * 15 / 100) * (big ? 3 : 1), sh = viz_h / 6, hmax = viz_h - 2;
+  for (int c = 0; c < VIZ_COLS; c++) {
+    int yb = viz_wave_y(c + 23, viz_t * 2u / 3u, amp * 6 / 10, viz_h) - sh;
+    int ym = viz_wave_y(c, viz_t, amp, viz_h);
+    int yf = viz_wave_y(c + 41, viz_t * 3u / 2u + 9u, amp * 8 / 10, viz_h) + sh;
+    yb = yb < 1 ? 1 : yb > hmax ? hmax : yb, yf = yf < 1 ? 1 : yf > hmax ? hmax : yf;
+    if (yb == sea_cache[c] && ym == sea_cache[VIZ_COLS + c] && yf == sea_cache[2 * VIZ_COLS + c]) {
+      continue;
+    }
+    sea_cache[c] = (int16_t)yb, sea_cache[VIZ_COLS + c] = (int16_t)ym, sea_cache[2 * VIZ_COLS + c] = (int16_t)yf;
+    vrect(c * 4, 0, 4, viz_h, BLACK);
+    vrect(c * 4, yb, 4, viz_h - yb, RGB(12, 42, 100));
+    vrect(c * 4, ym, 4, viz_h - ym, RGB(28, 95, 190));
+    vrect(c * 4, ym, 4, 1, RGB(120, 185, 245));
+    vrect(c * 4, yf, 4, viz_h - yf, RGB(55, 140, 225));
+    vrect(c * 4, yf, 4, 2, RGB(205, 238, 255));
+  }
+}
+
+/* FAN: five blades, each trailing a dim wake, inside a guard ring */
+static void fan_blades(int phase, int draw) {
+  int r = viz_h / 2 - 8, r0 = r / 4 + 3, cy = viz_y0 + viz_h / 2, nw = viz_h > VIZ_H ? 6 : 2;
+  for (int k = 0; k < 5; k++) {
+    int a = phase + k * 51;
+    for (int pass = 0; pass < 2; pass++) { /* the wake first, then the blade */
+      uint16_t c = !draw ? BLACK : pass == 0 ? RGB(85, 42, 58) : ACCENT;
+      int base = a - (pass == 0 ? 12 : 0);
+      for (int w = 0; w < nw; w++) {
+        int a0 = base + w * 3, a1 = base + 8 + w * 3;
+        line(120 + viz_sin(a0 + 64) * r0 / 128, cy + viz_sin(a0) * r0 / 128, 120 + viz_sin(a1 + 64) * r / 128, cy + viz_sin(a1) * r / 128, c);
+      }
+    }
+  }
+  int hub = viz_h > VIZ_H ? 16 : 8;
+  rect(120 - hub / 2, cy - hub / 2, hub, hub, RGB(190, 100, 120));
+  rect(120 - hub / 4, cy - hub / 4, hub / 2, hub / 2, WHITE);
+}
+
+static void anim_fan(int amt) {
+  fan_blades(fan_phase, 0);
+  fan_phase = (uint8_t)(fan_phase + 2 + amt * 22 / 100);
+  fan_blades(fan_phase, 1);
 }
 
 static void viz_update(int live) {
@@ -318,111 +683,47 @@ static void viz_update(int live) {
     for (int i = 0; i < VIZ_FW * VIZ_FHMAX; i++) fire_heat[i] = fire_shown[i] = 0;
     for (int i = 0; i < VIZ_DROPS_MAX; i++) viz_drop_init(&drops[i], &viz_rng, tex == TEX_WIND || tex == TEX_STREAM, viz_h);
     for (int i = 0; i < VIZ_HMAX; i++) womb_w[i] = 0;
-    bolt_on = 0;
-    for (int i = 0; i < VIZ_COLS; i++) sea_y[i] = (int16_t)viz_h;
-    for (int i = 0; i < 120; i++) grain_x[i] = grain_y[i] = 0;
-    for (int c = 0; c < 16; c++) {
-      fire_pal[c] = RGB(c >= 7 ? 255 : c * 36, c < 5 ? 0 : c >= 13 ? 255 : (c - 4) * 28, c < 12 ? 0 : (c - 11) * 60);
-    }
+    bolt_on = 0, flash = 0, beat_seen = 0xFFFFFFFFu;
+    for (int i = 0; i < SPARKS; i++) sparks[i].life = 0;
+    for (int i = 0; i < RIPPLES; i++) ripples[i].r = 0;
+    for (int i = 0; i < 3; i++) ring_age[i] = 0;
+    for (int i = 0; i < 3 * VIZ_COLS; i++) sea_cache[i] = -1;
+    for (int i = 0; i < 120; i++) grain_x[i] = grain_y[i] = 0, fly_life[i] = 255;
+    static const uint8_t pr[16] = {0, 30, 70, 120, 170, 215, 245, 255, 255, 255, 255, 255, 255, 255, 255, 255};
+    static const uint8_t pg[16] = {0, 0, 2, 8, 24, 50, 80, 115, 150, 185, 215, 235, 245, 250, 252, 255};
+    static const uint8_t pb[16] = {0, 0, 0, 0, 0, 4, 8, 14, 24, 40, 70, 110, 150, 190, 225, 245};
+    for (int c = 0; c < 16; c++) fire_pal[c] = RGB(pr[c], pg[c], pb[c]);
     if (tex == TEX_FAN) {
-      int hub = big ? 16 : 8;
-      rect(120 - hub / 2, viz_y0 + viz_h / 2 - hub / 2, hub, hub, ACCENT);
+      vellipse(120, viz_h / 2, viz_h / 2 - 2, viz_h / 2 - 2, 28, RGB(80, 86, 98));
+    } else if (tex == TEX_CRICKETS) { /* grass, drawn once */
+      int gh = big ? 18 : 8;
+      for (int x = 2; x < VIZ_W; x += 4) {
+        int hgt = 3 + (int)(viz_rand(&viz_rng) % (uint32_t)gh), lean = (int)(viz_rand(&viz_rng) % 5u) - 2;
+        vline(x, viz_h - 1, x + lean, viz_h - 1 - hgt, RGB(20, 70 + (int)(viz_rand(&viz_rng) % 40u), 30));
+      }
     }
   }
   viz_t++;
   if (tex == TEX_FIRE) {
-    viz_fire_step(fire_heat, &viz_rng, amt, fh);
-    for (int y = 0; y < fh; y++) {
-      for (int x = 0; x < VIZ_FW; x++) {
-        int i = y * VIZ_FW + x, c = fire_heat[i] >> 4;
-        if (c != fire_shown[i]) {
-          fire_shown[i] = (uint8_t)c;
-          rect(x * 4, viz_y0 + y * 4, 4, 4, fire_pal[c]);
-        }
-      }
-    }
-  } else if (tex == TEX_RAIN || tex == TEX_THUNDER) {
-    int w = big ? 3 : 2;
-    if (bolt_on) { /* last frame's lightning goes */
-      for (int i = 0; i < 8; i++) line(bolt_x[i], viz_y0 + i * viz_h / 8, bolt_x[i + 1], viz_y0 + (i + 1) * viz_h / 8, BLACK);
-      bolt_on--;
-    }
-    for (int i = 0; i < nmax; i++) {
-      vrect(drops[i].x, drops[i].y, w, drops[i].len, BLACK);
-      if (i < ndrops) {
-        viz_drop_step(&drops[i], &viz_rng, 0, amt / 25, viz_h);
-        vrect(drops[i].x, drops[i].y, w, drops[i].len, tex == TEX_THUNDER ? RGB(95, 125, 185) : RGB(130, 180, 255));
-      }
-    }
-    if (tex == TEX_THUNDER && !bolt_on && viz_rand(&viz_rng) % 60u == 0) { /* now and then a jagged bolt, for two frames */
-      bolt_x[0] = (int16_t)(40 + viz_rand(&viz_rng) % 160u);
-      for (int i = 1; i < 9; i++) bolt_x[i] = (int16_t)(bolt_x[i - 1] + (int)(viz_rand(&viz_rng) % 31u) - 15);
-      for (int i = 0; i < 8; i++) line(bolt_x[i], viz_y0 + i * viz_h / 8, bolt_x[i + 1], viz_y0 + (i + 1) * viz_h / 8, RGB(255, 255, 230));
-      bolt_on = 2;
-    }
-  } else if (tex == TEX_WIND || tex == TEX_STREAM) {
-    int boost = tex == TEX_STREAM ? 1 + amt / 40 : amt / 16 + ((viz_sin(viz_t * 3) + 127) >> 6); /* the wind gusts, the stream runs steadily */
-    int th = tex == TEX_STREAM ? (big ? 3 : 2) : (big ? 2 : 1);
-    for (int i = 0; i < nmax; i++) {
-      vrect(drops[i].x, drops[i].y, drops[i].len, th, BLACK);
-      if (i < ndrops) {
-        viz_drop_step(&drops[i], &viz_rng, 1, boost, viz_h);
-        vrect(drops[i].x, drops[i].y, drops[i].len, th, tex == TEX_STREAM ? RGB(80, 185, 215) : RGB(205, 215, 225));
-      }
-    }
-  } else if (tex == TEX_WOMB) { /* a disc that swells with each heartbeat: only the rows whose width changed are drawn */
-    int rmax = viz_h / 2 - 2, rmin = rmax * 6 / 10, cy = viz_h / 2;
-    int r = rmin + (rmax - rmin) * viz_heart(millis()) / 255;
-    for (int dy = -rmax; dy <= rmax; dy++) {
-      int wd = dy > r || -dy > r ? 0 : viz_isqrt(r * r - dy * dy), old = womb_w[cy + dy];
-      if (wd == old) {
-        continue;
-      }
-      uint16_t c = wd > old ? RGB(235, 90, 125) : BLACK;
-      int a = wd > old ? old : wd, b = wd > old ? wd : old; /* the part that appears or goes */
-      vrect(120 - b, cy + dy, b - a, 1, c);
-      vrect(120 + a, cy + dy, b - a, 1, c);
-      womb_w[cy + dy] = (int16_t)wd;
-    }
-  } else if (tex == TEX_TRAIN) { /* the sleepers go by under two rails */
-    int step = 4 + amt / 12, th = viz_h / 2, y0 = viz_h / 4;
-    for (int k = 0; k < 6; k++) vrect(train_off + k * 48, y0, 8, th, BLACK);
-    train_off = (uint8_t)((train_off + 48 - step) % 48);
-    for (int k = 0; k < 6; k++) vrect(train_off + k * 48, y0, 8, th, RGB(120, 85, 60));
-    vrect(0, viz_h * 3 / 8, VIZ_W, 3, RGB(190, 195, 205));
-    vrect(0, viz_h * 5 / 8, VIZ_W, 3, RGB(190, 195, 205));
-  } else if (tex == TEX_CRICKETS) { /* fireflies: each dot stays a while, then lights somewhere else */
-    int dots = (10 + amt * 20 / 100) * (big ? 3 : 1);
-    for (int i = 0; i < 120; i++) {
-      if (i >= dots) {
-        vrect(grain_x[i], grain_y[i], 3, 3, BLACK);
-        continue;
-      }
-      if (((viz_t + (uint32_t)i * 7u) & 15u) == 0) {
-        vrect(grain_x[i], grain_y[i], 3, 3, BLACK);
-        grain_x[i] = (uint8_t)(viz_rand(&viz_rng) % (VIZ_W - 3)), grain_y[i] = (uint8_t)(viz_rand(&viz_rng) % (uint32_t)(viz_h - 3));
-        vrect(grain_x[i], grain_y[i], 3, 3, RGB(205, 235, 90));
-      }
-    }
+    anim_fire(amt, big, fh);
+  } else if (tex == TEX_RAIN) {
+    anim_rain(amt, big, ndrops, nmax);
+  } else if (tex == TEX_THUNDER) {
+    anim_thunder(amt, big, ndrops, nmax);
+  } else if (tex == TEX_WIND) {
+    anim_wind(amt, big, ndrops, nmax);
+  } else if (tex == TEX_STREAM) {
+    anim_stream(amt, big, ndrops, nmax);
+  } else if (tex == TEX_WOMB) {
+    anim_womb(big);
+  } else if (tex == TEX_TRAIN) {
+    anim_train(amt, big);
+  } else if (tex == TEX_CRICKETS) {
+    anim_crickets(amt, big);
   } else if (tex == TEX_SEA) {
-    int amp = (3 + amt * 15 / 100) * (big ? 3 : 1);
-    for (int c = 0; c < VIZ_COLS; c++) {
-      int y = viz_wave_y(c, viz_t, amp, viz_h), old = sea_y[c];
-      if (y == old) {
-        continue;
-      }
-      if (y < old) {
-        vrect(c * 4, y, 4, old + 2 - y, RGB(30, 100, 200));
-      } else {
-        vrect(c * 4, old, 4, y - old, BLACK);
-      }
-      vrect(c * 4, y, 4, 2, RGB(170, 220, 255));
-      sea_y[c] = (int16_t)y;
-    }
+    anim_sea(amt, big);
   } else if (tex == TEX_FAN) {
-    fan_blades(fan_phase, BLACK);
-    fan_phase = (uint8_t)(fan_phase + 2 + amt * 22 / 100);
-    fan_blades(fan_phase, ACCENT);
+    anim_fan(amt);
   } else { /* no texture: the grain of the noise itself, dots as white, pink or brown as the colour */
     uint16_t c = saved.colour < 40 ? WHITE : saved.colour < 90 ? ACCENT : RGB(160, 100, 70);
     int dots = (8 + saved.level * 32 / 100) * (big ? 3 : 1);
