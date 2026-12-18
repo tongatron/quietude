@@ -6,7 +6,7 @@
 <title>Quietude — white noise generator</title>
 <link rel="icon" href="/media/logo-mark.png">
 <link rel="canonical" href="https://quietude.tongatron.org/">
-<meta name="description" content="Open firmware that turns the M-VAVE FM-1 into a white noise generator: white, pink and brown noise and ten live textures that never loop.">
+<meta name="description" content="Open firmware that turns the M-VAVE FM-1 into a white noise generator: white, pink and brown noise and ten live textures that never loop. Try it in your browser.">
 <meta name="author" content="tongatron">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#141416">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Quietude">
 <meta property="og:title" content="Quietude — white noise generator">
-<meta property="og:description" content="Sound to soften the world. White, pink and brown noise and ten live textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), a sleep timer and a gentle wake-up, on the M-VAVE FM-1.">
+<meta property="og:description" content="Sound to soften the world. White, pink and brown noise and ten live textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), a sleep timer and a gentle wake-up, on the M-VAVE FM-1. Try it in your browser.">
 <meta property="og:url" content="https://quietude.tongatron.org/">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://quietude.tongatron.org/media/og.png">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="Quietude: a glowing circle around an FM-1 panel and a soft sound wave, on a dark background">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Quietude — white noise generator">
-<meta name="twitter:description" content="Open firmware that turns the M-VAVE FM-1 into a white noise generator: white, pink and brown noise and ten live textures that never loop.">
+<meta name="twitter:description" content="Open firmware that turns the M-VAVE FM-1 into a white noise generator: white, pink and brown noise and ten live textures that never loop. Try it in your browser.">
 <meta name="twitter:image" content="https://quietude.tongatron.org/media/og.png">
 <meta name="twitter:image:alt" content="Quietude: a glowing circle around an FM-1 panel and a soft sound wave, on a dark background">
 <script type="application/ld+json">
@@ -33,7 +33,7 @@
   "@type": "SoftwareApplication",
   "name": "Quietude",
   "alternateName": "Quietude — white noise generator",
-  "description": "Open firmware that turns the M-VAVE FM-1 into a white noise generator: white, pink and brown noise and ten live textures that never loop.",
+  "description": "Open firmware that turns the M-VAVE FM-1 into a white noise generator: white, pink and brown noise and ten live textures that never loop. Try it in your browser.",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Firmware for the M-VAVE FM-1",
   "url": "https://quietude.tongatron.org/",
@@ -123,7 +123,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <body>
 <div class="topbar"><div class="in">
  <b>Quietude</b>
- <nav aria-label="Sections"><a href="#features">Features</a><a href="#why">Why</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#status">Status</a><a href="#links">Links</a></nav>
+ <nav aria-label="Sections"><a href="#try">Try it</a><a href="#features">Features</a><a href="#why">Why</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#status">Status</a><a href="#links">Links</a></nav>
 </div></div>
 <header class="herobg"><div class="herowrap">
  <img class="mark" src="/media/logo-mark.png" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave" width="778" height="672">
@@ -132,7 +132,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <h1>Quietude</h1>
  <p class="sub"><b>Quietude — white noise generator</b><br><i>Sound to soften the world.</i></p>
  <p class="lead">Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.</p>
- <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Install it with M-Flasher.</p>
+ <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Try it here in the browser, then install it with M-Flasher.</p>
  <div class="cta">
   <a class="btn primary big" href="#install">Download 0.11</a>
   <a class="btn big" href="https://github.com/tongatron/Quietude">Source on GitHub</a>
@@ -141,6 +141,24 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 </div>
 </div></header>
 <main class="page">
+
+<section id="try">
+ <h2>Try it: the real firmware, in your browser</h2>
+ <div class="emu-grid">
+  <iframe class="emu" src="/emulator/?embed=1" title="Quietude firmware emulator" allow="autoplay"></iframe>
+  <div class="box" style="margin:0">
+   <p>The same C code that runs on the FM-1, compiled for the browser.</p>
+   <ol>
+    <li>Click <b>Switch on</b> on the screen. The pink home appears.</li>
+    <li>Click <b>PLAY</b>. The sound fades in over 2 seconds.</li>
+    <li>Turn a knob by dragging it, or with the mouse wheel or two fingers on a trackpad over it. Its name and value appear big on the screen.</li>
+    <li>Play a scene: the first eight white keys, or <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>M</kbd> <kbd>,</kbd> on your keyboard.</li>
+    <li>Press <b>FX</b> to change the view: animation, spectrum, whole screen.</li>
+   </ol>
+   <p class="small">Sound starts only after your click; its volume also depends on your computer's. To restart the firmware or clear what it saved, open <a href="/emulator/">the full emulator</a>. The emulator does not prove the chip's timing.</p>
+  </div>
+ </div>
+</section>
 
 <section id="features">
  <h2>What it does</h2>
@@ -306,8 +324,10 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
    <li>Wait until it finishes, without unplugging or switching off. The FM-1 restarts by itself.</li>
   </ol>
   <p class="small">These M-Flasher steps are generic: its own documentation was not found. The <code>.fwsc</code> format is the one the other FM-1 flashers use.</p>
+  <h3>Or from the browser</h3>
+  <p>In Chrome or Edge, open <a href="/emulator/#install">the full emulator, Install tab</a>, connect the FM-1 and follow the steps on screen. Nothing else to install.</p>
   <h3>If it does not start</h3>
-  <p>Hold <b>OCT−</b> while switching the FM-1 on: it starts the USB rescue (no sound, update only). From there install again with M-Flasher.</p>
+  <p>Hold <b>OCT−</b> while switching the FM-1 on: it starts the USB rescue (no sound, update only). From there install again, or go back to the official firmware from the full emulator's Rescue tab.</p>
  </div>
 </section>
 
@@ -333,6 +353,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
   <li><a href="https://tongatron.org">tongatron.org</a>: the author's site.</li>
   <li><a href="https://github.com/konsumer/foma">foma</a>: the FM-1 firmware framework Quietude is built on.</li>
   <li><a href="/design/">Design notes</a> (in Italian): how the project was planned, the audio engine in detail, the tools and the risks.</li>
+  <li><a href="/emulator/">The full emulator</a>, with the browser installer and the rescue.</li>
  </ul>
 </section>
 

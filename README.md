@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="https://quietude.tongatron.org/"><b>The page</b></a>:
+  <a href="https://quietude.tongatron.org/#try">try it in the browser</a> ·
   <a href="https://quietude.tongatron.org/#install">install</a> ·
   <a href="https://quietude.tongatron.org/#use">how to use</a> ·
   <a href="https://quietude.tongatron.org/#tech">technical</a> ·
@@ -59,7 +60,8 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 
 1. Download `quietude-0.11.fwsc` from [the page](https://quietude.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/Quietude/releases/latest).
-2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**.
+2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
+   [the browser installer](https://quietude.tongatron.org/emulator/#install).
 3. Wait until it restarts by itself. Then press **PLAY**.
 
 > [!WARNING]
@@ -92,6 +94,11 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 
 Turn any control and its name and value appear big for a moment. The full guide is on
 [the page](https://quietude.tongatron.org/#use).
+
+## Try it without an FM-1
+
+[The page](https://quietude.tongatron.org/#try) runs this firmware, compiled to WebAssembly, in the browser:
+press **Switch on**, then **PLAY**. The keys `Z X C V B N M ,` play the scenes.
 
 ## Measured
 
