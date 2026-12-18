@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quietude — white noise generator</title>
-<link rel="icon" href="/media/logo.jpg">
+<link rel="icon" href="/media/logo-mark.png">
 <link rel="canonical" href="https://quietude.tongatron.org/">
 <meta name="description" content="Quietude — white noise generator. Sound to soften the world. Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +34,7 @@ code{font:85% ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;bac
 .box{border:1px solid var(--line);border-radius:6px;padding:16px 24px;margin:24px 0;background:var(--bg)}
 section{margin-top:32px}
 .lead{font-size:18px;color:var(--ink)}
-.hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:8px 0 8px}.hero img{border-radius:20px;border:1px solid var(--line)}.hero h1{margin:0}.sub{font-size:18px;margin:6px 0 0}
+.sub{font-size:18px;margin:6px 0 0}
 .dim,.small{color:var(--dim)}.small{font-size:14px}
 .label{display:inline-block;font-size:12px;font-weight:500;line-height:18px;padding:0 7px;border:1px solid var(--accent);color:var(--accent);border-radius:2em;margin-right:6px}
 .btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 16px;font:500 14px/20px inherit;font-family:inherit;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
@@ -63,6 +63,14 @@ tr:nth-child(2n){background:var(--bg2)}
 .warn{background:var(--warnbg);border:1px solid var(--warnline);border-radius:6px;padding:12px 16px;margin:0 0 16px}
 .install{max-width:860px}
 .links2{padding-left:2em}
+.topbar{background:#141416;border-bottom:1px solid #2a2c31}
+.topbar b{color:#f0f6fc;flex:none}.topbar nav{flex:none}.topbar nav a{color:#d6dae0;flex:none}.topbar nav a:hover{background:#2a2c31}
+.herobg{--ink:#f0f6fc;--dim:#9aa0a8;--line:#3a3d44;--bg2:#1d1e22;--link:#6cb0ff;--accent:#ff8fa6;background:#141416;color:var(--ink)}
+.herowrap{max-width:1280px;margin:0 auto;padding:24px 24px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px 40px;align-items:center}
+.herowrap .mark{display:block;width:100%;height:auto;border:0;border-radius:0;-webkit-mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);mask-composite:intersect}
+.herotext h1{font-size:3em;margin:8px 0 0}.herotext .sub{margin:6px 0 16px}
+.herotext .lead{font-size:17px}
+@media(max-width:900px){.herowrap{grid-template-columns:minmax(0,1fr);padding-top:8px}.herowrap .mark{max-width:520px;margin:0 auto}}
 footer{border-top:1px solid var(--line);margin-top:40px;padding:24px;font-size:12px;color:var(--dim);text-align:center}
 kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--bg2)}
 </style>
@@ -72,14 +80,12 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <b>Quietude</b>
  <nav aria-label="Sections"><a href="#try">Try it</a><a href="#features">Features</a><a href="#why">Why</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#status">Status</a><a href="#links">Links</a></nav>
 </div></div>
-<main class="page">
-
-<header>
+<header class="herobg"><div class="herowrap">
+ <img class="mark" src="/media/logo-mark.png" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave" width="778" height="672">
+ <div class="herotext">
  <p><span class="label">Firmware 0.11</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
- <div class="hero"><img src="/media/logo.jpg" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave" width="180" height="180"><div>
  <h1>Quietude</h1>
  <p class="sub"><b>Quietude — white noise generator</b><br><i>Sound to soften the world.</i></p>
- </div></div>
  <p class="lead">Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.</p>
  <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Try it here in the browser, then install it with M-Flasher.</p>
  <div class="cta">
@@ -87,7 +93,9 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
   <a class="btn big" href="https://github.com/tongatron/Quietude">Source on GitHub</a>
   <a class="btn big" href="https://tongatron.org">tongatron.org</a>
  </div>
-</header>
+</div>
+</div></header>
+<main class="page">
 
 <section id="try">
  <h2>Try it: the real firmware, in your browser</h2>
