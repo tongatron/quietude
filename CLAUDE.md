@@ -107,6 +107,7 @@ src/ui/spectrum.[ch]   256-point integer FFT -> 24 bars; spectrum_tables.h is ge
 tests/                 check.h, spectrum_test.c (the noise), ui_test.c (the analyser), run.sh
 tools/gen_tables.py    writes src/ui/spectrum_tables.h
 platform/ web/ tools/  foma's (build.py, flash.py, ...): not ours
+deploy/                patch_emulator.py: run on build/web/index.html before publishing the site, so /emulator/ opens only inside the home's iframe (?embed=1) and redirects to the home otherwise
 docs/                  design.html (Italian), foma.md
 ```
 
