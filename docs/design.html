@@ -182,11 +182,10 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
-   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona nell'emulatore qui sotto. Il <b>timer di spegnimento c'è</b> (KNOB4) e la <b>sveglia dolce</b> (EDIT: dopo 4–10 ore il suono riparte da zero e cresce in dieci minuti); le dieci texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) il tono (SELECT), le scene e il blocco tasti (REC tenuto). La roadmap di questa pagina è completa. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
+   <div class="rec"><p><b>Stato:</b> il generatore di rumore c'è e funziona. Il <b>timer di spegnimento c'è</b> (KNOB4) e la <b>sveglia dolce</b> (EDIT: dopo 4–10 ore il suono riparte da zero e cresce in dieci minuti); le dieci texture ci sono (PRESETS e ALGORITHM) la modalità notte (HOME tenuto) il tono (SELECT), le scene e il blocco tasti (REC tenuto). La roadmap di questa pagina è completa. Dettagli nella sezione <a href="#firmware">Firmware</a>.</p></div>
    <h3>Cosa fare adesso</h3>
    <ol class="todo">
     <li>Fai il backup completo della FM-1 e verifica di saper tornare al firmware ufficiale V15.</li>
-    <li>Prova l'<a href="#firmware">emulatore</a>: premi Switch on, poi PLAY.</li>
     <li>Il prototipo qui accanto è il disegno del progetto completo, non il firmware: serve a scegliere le scene che vuoi davvero.</li>
    </ol>
   </div>
@@ -216,11 +215,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
 </div></nav>
 
 <section class="band" id="firmware"><div class="wrap">
- <h2>Il firmware: provalo qui, poi installalo</h2>
+ <h2>Il firmware: stato e installazione</h2>
  <div class="fw-grid">
   <div>
-   <iframe class="emu" src="/emulator/?embed=1" title="Emulatore del firmware Quietude" allow="autoplay"></iframe>
-   <p class="small" style="margin-top:10px">È il codice C del firmware compilato per il browser. Premi <b>Switch on</b> e poi <b>PLAY</b>: il suono parte solo dopo un tuo clic.</p>
   </div>
   <div>
    <h3>Stato di sviluppo</h3>
@@ -304,10 +301,8 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>
- <h4>Alternativa: l'installatore del browser</h4>
- <p>Da Chrome o Edge, apri <a href="/emulator/#install">l'emulatore completo, scheda Install</a>, collega la FM-1 e segui le istruzioni a schermo. Nessun altro programma da installare.</p>
  <h4>Se non parte</h4>
- <p>Tieni premuto <b>OCT−</b> mentre accendi la FM-1: entra nel recupero USB (senza suono, solo aggiornamento). Da lì puoi installare di nuovo, o tornare al firmware ufficiale dalla scheda Rescue dell'emulatore completo.</p>
+ <p>Tieni premuto <b>OCT−</b> mentre accendi la FM-1: entra nel recupero USB (senza suono, solo aggiornamento). Da lì puoi installare di nuovo, o tornare al firmware ufficiale.</p>
 </dialog>
 
 <section class="band alt" id="concetto"><div class="wrap">
