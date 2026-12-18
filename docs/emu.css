@@ -1,5 +1,5 @@
 /* The FM-1 emulator, inside our pages. Selectors carry the "q-" prefix that deploy/make_emu.py gives app.js. */
-.q-app{--q-body:#3a3d42;--q-tray:#26282c;--q-knob:#1f2124;--q-btn:#2e3135;--q-label:#e8e8ea;--q-key-w:#d9dadc;--q-key-b:#c9cacd;--q-lit:#ffb347;--q-accent:#ff8fa6;max-width:640px}
+.q-app{--q-body:#3a3d42;--q-tray:#26282c;--q-knob:#1f2124;--q-btn:#2e3135;--q-label:#e8e8ea;--q-key-w:#d9dadc;--q-key-b:#c9cacd;--q-lit:#ffb347;--q-accent:#ff8fa6}
 .q-device{position:relative;width:100%;aspect-ratio:1000/640;background:var(--q-body);border-radius:4.4%/6.9%;user-select:none;-webkit-user-select:none;touch-action:manipulation;container-type:inline-size}
 .q-device>*{position:absolute}
 .q-tray{background:var(--q-tray);border-radius:14px}
