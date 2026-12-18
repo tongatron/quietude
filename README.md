@@ -60,8 +60,7 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 
 1. Download `quietude-0.11.fwsc` from [the page](https://quietude.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/Quietude/releases/latest).
-2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
-   [the browser installer](https://quietude.tongatron.org/emulator/#install).
+2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**.
 3. Wait until it restarts by itself. Then press **PLAY**.
 
 > [!WARNING]
