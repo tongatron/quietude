@@ -45,26 +45,6 @@ Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synt
 
 The screens of version 0.12: the home, a control turned, the spectrum, max bright, and the animations of rain, fire, sea, womb, train, crickets and thunder (the other textures have theirs too).
 
-## Why a white noise machine
-
-Most of what wakes us at night is a change, not a loud sound: a steady sound raises the floor, so a door or a car stands
-out less. The research is encouraging and modest:
-
-- In a randomised trial, 80 % of newborns fell asleep within five minutes with white noise, against 25 % without
-  ([Spencer et al., *Arch Dis Child*, 1990](https://pubmed.ncbi.nlm.nih.gov/2405784/)).
-- Added to recorded intensive-care noise, white noise brought brief awakenings from 48 to 16 an hour
-  ([Stanchina et al., *Sleep Medicine*, 2005](https://pubmed.ncbi.nlm.nih.gov/16139772/)).
-- New Yorkers kept awake by noise fell asleep faster and slept longer with it
-  ([Ebben et al., *Sleep Medicine*, 2021](https://pubmed.ncbi.nlm.nih.gov/34049045/)).
-- Pink noise timed to slow waves deepened deep sleep and helped memory in older adults
-  ([Papalambros et al., *Front Hum Neurosci*, 2017](https://pubmed.ncbi.nlm.nih.gov/28337134/)).
-
-But a systematic review of 38 studies rated the evidence as very low quality
-([Riedy et al., *Sleep Med Rev*, 2021](https://pubmed.ncbi.nlm.nih.gov/33007706/)), and sleep machines can be loud
-enough to harm hearing ([Hugh et al., *Pediatrics*, 2014](https://pubmed.ncbi.nlm.nih.gov/24590753/)): keep the volume
-low and the FM-1 away from the pillow, and let the sleep timer end it. More on
-[the page](https://quietude.tongatron.org/#why). Not medical advice.
-
 ## Install
 
 1. Download `quietude-0.12.fwsc` from [the page](https://quietude.tongatron.org/#install) or from
