@@ -118,9 +118,14 @@ docs/                  design.html (Italian), foma.md
   avg 1457 us, max 1462; WIND, tone +50, colour 104: avg 1403, max 1461; FIRE, tone -10, colour 0: avg 1455, max 1461.
   0 slow blocks in 21639 + 13738 + 3734, of the 5805 us a block lasts (24-25 %). On a FM-1 with m-bootloader 2.4-395e6cc,
   flash 0x856014 (old). Not read: plain noise (no texture; ~half on the host), hours, battery.
-- **The five textures new in 0.9** (stream, womb, train, crickets, thunder) and the **wake-up** are measured on the computer and run in the emulator
-  (wake-up with hours shrunk to seconds), not read on the chip: on the host a block costs within 11 % of fire's, so ~24-27 % is an
-  expectation, not a reading. Not listened to on the FM-1.
+- **Read on the chip (the audio page of ARP; a photo of each): three of the 0.9 textures at 100 %**, colour 76, level 82, tone 40, wake-up 9 h,
+  sleep timer running: CRICKETS avg 1600 us (27 %), max 1615; THUNDER avg 1693 (29 %), max 1698; STREAM avg 1546 (26 %), max 1715 (29 %).
+  0 slow blocks in 6564, 8978 and 11653, of the 5805 us a block lasts. The firmware version was not on the screen: the audio code is the
+  same from 0.9 to 0.12. So these textures cost 26-29 %, a little above fire's 24-25 % at 85 % (the host said within 11 %). Not read yet:
+  WOMB and TRAIN, the plain noise, the DRAW page of ARP for the 0.12 animations, a whole night, the battery. Not listened to by anyone
+  but the author (the sound itself is not judged here).
+- **The wake-up** is measured on the computer and run in the emulator (hours shrunk to seconds); it is set (WAKE 9H) in these photos
+  but its firing, hours later, has not been reported.
 - Screen cost of the spectrum (a 64-row dirty band at ~12 frames a second) is estimated from foma's "0.3 ms a row", not
   measured; 0.10's ARP second page reads it on the chip (DRAW avg / max, PASS max): nobody has read it yet.
 - **The ten animations new in 0.12** are checked in the emulator (band and whole screen), not read on the chip: sea, womb and train redraw more rows than before, so the DRAW figures on the ARP screen's second page may be higher than for 0.11. Nobody has read them.
