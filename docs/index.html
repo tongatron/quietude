@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fruscio: a white noise machine for the M-VAVE FM-1</title>
-<meta name="description" content="Fruscio is open firmware that turns the M-VAVE FM-1 pocket synth into a bedside white noise machine: white, pink and brown noise made live, ten natural textures, a sleep timer, scenes, night mode and animated screens. Try it in the browser emulator and install it.">
+<title>Quietude — white noise generator</title>
+<link rel="icon" href="/media/logo.jpg">
+<meta name="description" content="Quietude — white noise generator. Sound to soften the world. Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -32,6 +33,7 @@ code{font:85% ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;bac
 .box{border:1px solid var(--line);border-radius:6px;padding:16px 24px;margin:24px 0;background:var(--bg)}
 section{margin-top:32px}
 .lead{font-size:18px;color:var(--ink)}
+.hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:8px 0 8px}.hero img{border-radius:20px;border:1px solid var(--line)}.hero h1{margin:0}.sub{font-size:18px;margin:6px 0 0}
 .dim,.small{color:var(--dim)}.small{font-size:14px}
 .label{display:inline-block;font-size:12px;font-weight:500;line-height:18px;padding:0 7px;border:1px solid var(--accent);color:var(--accent);border-radius:2em;margin-right:6px}
 .btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 16px;font:500 14px/20px inherit;font-family:inherit;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
@@ -66,18 +68,21 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 </head>
 <body>
 <div class="topbar"><div class="in">
- <b>Fruscio</b>
+ <b>Quietude</b>
  <nav aria-label="Sections"><a href="#try">Try it</a><a href="#features">Features</a><a href="#why">Why</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#status">Status</a><a href="#links">Links</a></nav>
 </div></div>
 <main class="page">
 
 <header>
- <p><span class="label">Firmware 0.10</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
- <h1>Fruscio turns the FM-1 into a white noise machine</h1>
- <p class="lead">Fruscio (Italian for “rustle”) is open firmware for the M-VAVE FM-1 pocket synthesizer. It plays white, pink and brown noise and ten natural textures, generated live as you listen: nothing is a recording, so nothing ever loops. A sleep timer fades it out while you fall asleep, and the screen shows an animation of the sound.</p>
+ <p><span class="label">Firmware 0.11</span><span class="label">M-VAVE FM-1</span><span class="label">GPL-3.0</span></p>
+ <div class="hero"><img src="/media/logo.jpg" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave" width="180" height="180"><div>
+ <h1>Quietude</h1>
+ <p class="sub"><b>Quietude — white noise generator</b><br><i>Sound to soften the world.</i></p>
+ </div></div>
+ <p class="lead">Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.</p>
  <p>It runs on the FM-1 you already have, from its speaker or headphones, on battery. Try it here in the browser, then install it with M-Flasher.</p>
  <div class="cta">
-  <a class="btn primary big" href="#install">Download 0.10</a>
+  <a class="btn primary big" href="#install">Download 0.11</a>
   <a class="btn big" href="https://github.com/tongatron/FM1-whitenoise">Source on GitHub</a>
   <a class="btn big" href="https://tongatron.org">tongatron.org</a>
  </div>
@@ -86,7 +91,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <section id="try">
  <h2>Try it: the real firmware, in your browser</h2>
  <div class="emu-grid">
-  <iframe class="emu" src="/emulator/?embed=1" title="Fruscio firmware emulator" allow="autoplay"></iframe>
+  <iframe class="emu" src="/emulator/?embed=1" title="Quietude firmware emulator" allow="autoplay"></iframe>
   <div class="box" style="margin:0">
    <p>The same C code that runs on the FM-1, compiled for the browser.</p>
    <ol>
@@ -135,7 +140,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <ul>
   <li><b>Keep it quiet.</b> Measured at full volume, infant sleep machines reached 79 dBA at 30 cm, and three of fourteen went over 85 dBA. The authors advise the lowest volume that works, the machine well away from the bed, and never in or on a crib. <span class="small">Hugh et al., <a href="https://pubmed.ncbi.nlm.nih.gov/24590753/">“Infant sleep machines and hazardous sound pressure levels”</a>, <i>Pediatrics</i>, 2014.</span></li>
   <li><b>Let it end.</b> The sleep timer fades the sound out over the last minute, so it does not play all night unless you want it to.</li>
-  <li><b>Try the colours.</b> Many people find pink or brown noise softer than white, and a texture more natural than noise. Fruscio has all of them on one knob.</li>
+  <li><b>Try the colours.</b> Many people find pink or brown noise softer than white, and a texture more natural than noise. Quietude has all of them on one knob.</li>
  </ul>
  <p class="small">Further reading: <a href="https://www.sleepfoundation.org/noise-and-sleep/white-noise">Sleep Foundation, “White noise for sleep”</a> · <a href="https://www.health.harvard.edu/staying-healthy/can-white-noise-really-help-you-sleep-better">Harvard Health, “Can white noise really help you sleep better?”</a> · <a href="https://www.livescience.com/can-white-noise-help-you-sleep-better">Live Science, “Can white noise help you sleep better?”</a>. This page is not medical advice; if you sleep badly for long, talk to a doctor.</p>
 </section>
@@ -153,7 +158,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
    </ol>
    <h3>The screen</h3>
    <ul>
-    <li>Top: the scene (for example “4 RAIN”), or FRUSCIO; below it, the colour of the noise.</li>
+    <li>Top: the scene (for example “4 RAIN”), or QUIETUDE; below it, the colour of the noise.</li>
     <li>The four small values: COLOUR, WIDTH, LEVEL, TONE. While you turn a control they give way to its name and value, big.</li>
     <li>The picture: the animation of the texture, or the spectrum's bars.</li>
     <li>Bottom: PLAYING or STOPPED and the MASTER volume; then the texture and its amount, and SLEEP OFF, the chosen time, or the countdown.</li>
@@ -254,14 +259,14 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <section id="install">
  <h2>Install</h2>
  <div class="install">
-  <div class="warn"><b>Read this first.</b> Fruscio has been tested on one FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, flash chip <code>0x856014 (old)</code>, 1 MiB. It has not been tried on FM-1 units with the newer flash. You install it at your own risk. Back up your FM-1 and make sure you know how to go back to the official firmware (V15) first.</div>
-  <p><a class="btn primary big" href="/download/fruscio-0.10.fwsc" download>Download fruscio-0.10.fwsc</a></p>
-  <p class="small">Version 0.10 · identity FM-1_950 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions on GitHub</a></p>
+  <div class="warn"><b>Read this first.</b> Quietude has been tested on one FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, flash chip <code>0x856014 (old)</code>, 1 MiB. It has not been tried on FM-1 units with the newer flash. You install it at your own risk. Back up your FM-1 and make sure you know how to go back to the official firmware (V15) first.</div>
+  <p><a class="btn primary big" href="/download/quietude-0.11.fwsc" download>Download quietude-0.11.fwsc</a></p>
+  <p class="small">Version 0.11 · identity FM-1_951 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions on GitHub</a></p>
   <h3>With M-Flasher</h3>
   <ol>
    <li>Download the file above.</li>
    <li>Connect the FM-1 to the computer with a USB cable and open M-Flasher.</li>
-   <li>Choose <code>fruscio-0.10.fwsc</code> and confirm.</li>
+   <li>Choose <code>quietude-0.11.fwsc</code> and confirm.</li>
    <li>Wait until it finishes, without unplugging or switching off. The FM-1 restarts by itself.</li>
   </ol>
   <p class="small">These M-Flasher steps are generic: its own documentation was not found. The <code>.fwsc</code> format is the one the other FM-1 flashers use.</p>
@@ -292,7 +297,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <ul class="links2">
   <li><a href="https://github.com/tongatron/FM1-whitenoise">Source code on GitHub</a>: firmware, tests, tools.</li>
   <li><a href="https://tongatron.org">tongatron.org</a>: the author's site.</li>
-  <li><a href="https://github.com/konsumer/foma">foma</a>: the FM-1 firmware framework Fruscio is built on.</li>
+  <li><a href="https://github.com/konsumer/foma">foma</a>: the FM-1 firmware framework Quietude is built on.</li>
   <li><a href="/design/">Design notes</a> (in Italian): how the project was planned, the audio engine in detail, the tools and the risks.</li>
   <li><a href="/emulator/">The full emulator</a>, with the browser installer and the rescue.</li>
  </ul>
@@ -300,7 +305,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 
 </main>
 <footer>
- <p>Fruscio is free software under the GPL-3.0-only license, built on foma. It is not made or endorsed by M-VAVE. Made by <a href="https://tongatron.org">tongatron</a>, written with Claude Code.</p>
+ <p>Quietude is free software under the GPL-3.0-only license, built on foma. It is not made or endorsed by M-VAVE. Made by <a href="https://tongatron.org">tongatron</a>, written with Claude Code.</p>
 </footer>
 
 </body>

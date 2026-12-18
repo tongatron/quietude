@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* A tiny test harness: CHECK counts, prints what failed, and the test's main returns non-zero. */
-#ifndef FRUSCIO_CHECK_H
-#define FRUSCIO_CHECK_H
+#ifndef QUIETUDE_CHECK_H
+#define QUIETUDE_CHECK_H
 #include <stdio.h>
 
 static int checks_run, checks_failed;

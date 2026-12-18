@@ -2,8 +2,8 @@
 /* Scenes: a sound you can come back to. Eight of the factory's and eight of the user's, on the first eight
  * white keys. A scene is the sound's settings (colour, width, level, texture, tone); the sleep timer is not
  * part of it. Integer, no platform headers, tested by tests/scenes_test.c. */
-#ifndef FRUSCIO_SCENES_H
-#define FRUSCIO_SCENES_H
+#ifndef QUIETUDE_SCENES_H
+#define QUIETUDE_SCENES_H
 #include <stdint.h>
 
 #define SCENES 8      /* in each bank */

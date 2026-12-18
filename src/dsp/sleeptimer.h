@@ -2,8 +2,8 @@
 /* The sleep timer: counts down while the noise plays, and in its last minute lowers the sound to nothing.
  * Integer, no platform headers: tests/sleeptimer_test.c runs this very file. loop() owns it; audio() never
  * sees it, only the gain it makes. */
-#ifndef FRUSCIO_SLEEPTIMER_H
-#define FRUSCIO_SLEEPTIMER_H
+#ifndef QUIETUDE_SLEEPTIMER_H
+#define QUIETUDE_SLEEPTIMER_H
 #include <stdint.h>
 
 #define SLEEP_STEPS 8

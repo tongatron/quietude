@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Fruscio engine: stereo noise with colour, stereo width, level, a DC blocker and a soft clip.
+/* Quietude engine: stereo noise with colour, stereo width, level, a DC blocker and a soft clip.
  * engine_render() is what audio() calls. Integer only and free of platform headers, like noise.h. */
-#ifndef FRUSCIO_ENGINE_H
-#define FRUSCIO_ENGINE_H
+#ifndef QUIETUDE_ENGINE_H
+#define QUIETUDE_ENGINE_H
 #include <stdint.h>
 
 #include "noise.h"

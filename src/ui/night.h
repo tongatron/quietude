@@ -2,8 +2,8 @@
 /* Night mode: the screen is black and the lights are off. Any touch of the panel lights the screen for a
  * few seconds; holding HOME for a second turns the mode on or off. Integer, no platform headers: the very
  * file the FM-1 runs is tested by tests/night_test.c. loop() owns it. */
-#ifndef FRUSCIO_NIGHT_H
-#define FRUSCIO_NIGHT_H
+#ifndef QUIETUDE_NIGHT_H
+#define QUIETUDE_NIGHT_H
 #include <stdint.h>
 
 #define NIGHT_HOLD_MS 1000u /* HOME held this long toggles the mode */

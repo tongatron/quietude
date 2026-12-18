@@ -2,8 +2,8 @@
 /* The screen's spectrum: a 256-point FFT in integers, folded into 24 log-spaced bars.
  * No platform headers and no float, like src/dsp: the host tests (tests/ui_test.c) run this file too.
  * Call it from loop(), never from audio(): it takes a few hundred microseconds. */
-#ifndef FRUSCIO_SPECTRUM_H
-#define FRUSCIO_SPECTRUM_H
+#ifndef QUIETUDE_SPECTRUM_H
+#define QUIETUDE_SPECTRUM_H
 #include <stdint.h>
 
 #define SPEC_N 256   /* samples in, 5.8 ms; bins are 172 Hz apart */

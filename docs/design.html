@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fruscio per FM-1</title>
+<title>Quietude per FM-1</title>
 <meta name="claude:search" content="Progetto di un firmware per il sintetizzatore tascabile M-VAVE FM-1 che genera e riproduce rumore bianco, rosa e marrone, con texture come pioggia, mare e vento, timer per dormire e modalità notte. Contiene un prototipo suonabile nel browser con lo schermo 240×240 simulato, i mockup delle schermate, lo schema del motore audio, l'architettura del firmware e una rassegna di strumenti per lo sviluppo con l'AI e per disegnare l'interfaccia. Somiglia a una macchina del rumore bianco o a un'app per dormire.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -162,8 +162,9 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
 <header class="band">
  <div class="wrap hero">
   <div>
-   <p class="kick"><a href="/">← Home del progetto (in inglese)</a> · Note di progetto · Fruscio per M-VAVE FM-1</p>
-   <h1>Fruscio: la FM-1 diventa una white noise machine</h1>
+   <p class="kick"><a href="/">← Home del progetto (in inglese)</a> · Note di progetto · Quietude per M-VAVE FM-1</p>
+   <h1>Quietude — white noise generator</h1>
+   <p class="lead"><i>Sound to soften the world.</i> La FM-1 diventa un generatore di rumore bianco da comodino.</p>
    <p class="lead">Un firmware che genera dal vivo rumore bianco, rosa e marrone, senza loop. Ha texture procedurali (pioggia, mare, vento, ventola, camino), un timer che spegne il suono con una lunga dissolvenza e una modalità notte che spegne schermo e LED.</p>
    <p>Si può fare, ed è uno dei firmware più semplici da scrivere per la FM-1. Lo SDK espone un flusso audio a 44,1 kHz, uno schermo a colori 240×240 e 27 tasti con LED. La community ha già emulatori, kit di partenza e skill per agenti AI.</p>
    <div class="rec"><p><b>Percorso consigliato:</b> un prototipo in <a href="https://github.com/konsumer/foma">foma</a> (un solo file C e un emulatore nel browser) scritto con Claude Code; l'interfaccia disegnata in <a href="https://quixotic7.github.io/MvaveFM1-Designer/">MvaveFM1-Designer</a>; la versione finale su <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>, con test automatici nell'emulatore.</p></div>
@@ -204,7 +205,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
  <h2>Il firmware: provalo qui, poi installalo</h2>
  <div class="fw-grid">
   <div>
-   <iframe class="emu" src="/emulator/?embed=1" title="Emulatore del firmware Fruscio" allow="autoplay"></iframe>
+   <iframe class="emu" src="/emulator/?embed=1" title="Emulatore del firmware Quietude" allow="autoplay"></iframe>
    <p class="small" style="margin-top:10px">È il codice C del firmware compilato per il browser. Premi <b>Switch on</b> e poi <b>PLAY</b>: il suono parte solo dopo un tuo clic.</p>
   </div>
   <div>
@@ -254,7 +255,7 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
    <li><b>SELECT: tono</b>, da −50 a +50 a passi di 5. Sotto zero il suono si scurisce: un filtro taglia gli acuti, fino a circa 280 Hz. Sopra zero si schiarisce: gli acuti sopra circa 1 kHz salgono fino a 8 dB. A zero non cambia nulla. Il volume resta lo stesso per tutto il percorso.</li>
    <li><b>Scene: i primi otto tasti bianchi</b> (F3, G3, A3, B3, C4, D4, E4, F4; nell'emulatore Z X C V B N M e la virgola). Ognuno richiama un suono: colore, larghezza, livello, texture e tono. Il timer non fa parte della scena. Lo schermo scrive in alto il nome (per esempio «4 RAIN») e la luce del tasto resta accesa.</li>
    <li><b>Banchi</b>: all'inizio i tasti suonano le otto scene di fabbrica (bianco, rosa, marrone, pioggia, mare, vento, ventola, fuoco). <b>SEL</b> passa alle tue otto, tutte vuote finché non ne salvi.</li>
-   <li><b>Salvare</b>: regola il suono, premi <b>SAVE</b> (in alto compare «SAVE: KEY» e si accendono gli otto tasti), poi il tasto dove metterlo, entro 6 secondi. Il suono va nello slot utente di quel tasto e i tasti passano al banco utente. Ruotando una manopola il nome in alto torna «FRUSCIO», perché non è più esattamente quella scena. Le tue scene si ricordano allo spegnimento, ma vengono scritte in memoria solo a riproduzione ferma.</li>
+   <li><b>Salvare</b>: regola il suono, premi <b>SAVE</b> (in alto compare «SAVE: KEY» e si accendono gli otto tasti), poi il tasto dove metterlo, entro 6 secondi. Il suono va nello slot utente di quel tasto e i tasti passano al banco utente. Ruotando una manopola il nome in alto torna «QUIETUDE», perché non è più esattamente quella scena. Le tue scene si ricordano allo spegnimento, ma vengono scritte in memoria solo a riproduzione ferma.</li>
    <li><b>Blocco tasti: REC tenuto 2 secondi</b>. Blocca tutto il pannello tranne MASTER e REC; sullo schermo compare «LOCKED» e la luce di REC si accende. Altri 2 secondi di REC sbloccano. Non viene ricordato allo spegnimento.</li>
    <li><b>ARP: carico dell'audio</b> (uno strumento di misura). Al posto dello spettro compaiono quattro righe: il tempo medio e il massimo che l'audio impiega per ogni blocco, in microsecondi e in percentuale dei 5805 microsecondi che un blocco dura, e quanti blocchi sono stati troppo lenti (sono quelli che si sentono come interruzioni). Per misurare il caso peggiore: scegli una texture qualsiasi al 50% o più e un tono diverso da zero, premi PLAY, poi ARP, e lascia suonare qualche minuto. Un altro ARP torna allo spettro e azzera i valori. Nell'emulatore i valori restano a zero.</li>
    <li><b>All'accensione</b> compare per 2,4 secondi una schermata rosa con il nome e le barre che si muovono; poi il pannello.</li>
@@ -277,15 +278,15 @@ dialog#inst .warn{background:#3a2420;border-radius:10px;padding:12px 14px;margin
 
 <dialog id="inst">
  <button class="x" type="button" id="inst-close" aria-label="Chiudi">×</button>
- <h3>Installare Fruscio sulla FM-1</h3>
+ <h3>Installare Quietude sulla FM-1</h3>
  <div class="warn"><b>Prima di tutto.</b> Questo firmware è stato provato su una sola FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, chip flash <code>0x856014 (old)</code>, 1 MiB. Su altre varianti, in particolare le FM-1 con la flash nuova, non è stato provato. Installarlo resta a tuo rischio. Fai il backup della FM-1 e controlla di saper tornare al firmware ufficiale V15 prima di cominciare.</div>
- <p><a class="btnbig" href="/download/fruscio-0.10.fwsc" download>Scarica fruscio-0.10.fwsc</a></p>
- <p class="small">Versione 0.10 · identità FM-1_950 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
+ <p><a class="btnbig" href="/download/quietude-0.11.fwsc" download>Scarica quietude-0.11.fwsc</a></p>
+ <p class="small">Versione 0.11 · identità FM-1_951 · pacchetto <code>.fwsc</code> · circa 600 KB</p>
  <h4>Con M-Flasher</h4>
  <ol>
   <li>Scarica il file qui sopra sul computer.</li>
   <li>Collega la FM-1 al computer con il cavo USB e apri M-Flasher.</li>
-  <li>Scegli il file <code>fruscio-0.10.fwsc</code> e conferma l'installazione.</li>
+  <li>Scegli il file <code>quietude-0.11.fwsc</code> e conferma l'installazione.</li>
   <li>Aspetta la fine, senza scollegare il cavo né spegnere la FM-1. Al termine si riavvia da sola.</li>
  </ol>
  <p class="small"><b>Da confermare:</b> i passi di M-Flasher sono scritti in modo generico, perché non ho trovato la sua documentazione ufficiale e non l'ho provato con questo file. Il formato <code>.fwsc</code> è lo stesso usato dagli altri flasher della FM-1.</p>
@@ -641,7 +642,7 @@ void audio(int32_t *out, uint32_t frames) {
  <div class="two">
   <div>
    <div class="codehead"><h3>CLAUDE.md (versione reale, riassunta)</h3><button class="copy" data-for="c-claude">Copia</button></div>
-<pre><code id="c-claude"># Fruscio (CLAUDE.md reale, riassunto: l'originale è in inglese)
+<pre><code id="c-claude"># Quietude (CLAUDE.md reale, riassunto: l'originale è in inglese)
 
 Base: foma. platform/ non si tocca.
 
@@ -841,7 +842,7 @@ const SCREENS={
  glo(g,st){
   header(g,st,'Impostazioni');
   [['Volume massimo','70%'],["All'accensione",'riprendi'],['Dissolvenza in','20 s'],['LED di notte','spenti'],['Blocco tasti','REC tenuto'],['MIDI','canale 1'],['Audio USB','attivo']].forEach(([a,b],i)=>{const y=34+i*24;if(!i)rr(g,6,y,228,22,5,SC.sel);txt(g,a,14,y+15,12,SC.ink,500);txt(g,b,226,y+15,12,i?SC.dim:SC.pink,500,'right');});
-  txt(g,'batteria '+Math.round(st.batt*100)+'% · Fruscio 0.1',120,226,10,SC.dim,500,'center');
+  txt(g,'batteria '+Math.round(st.batt*100)+'% · Quietude 0.1',120,226,10,SC.dim,500,'center');
  },
  night(g,st){g.fillStyle='#000';g.fillRect(0,0,240,240);txt(g,(st.playing?'▸ ':'')+(st.rem==null?'∞':fmtT(st.rem)),120,226,11,SC.night,600,'center');}
 };

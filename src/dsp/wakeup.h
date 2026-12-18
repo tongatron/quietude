@@ -4,8 +4,8 @@
  * so it needs no clock, and it keeps counting when the sleep timer has stopped the sound. Integer, no platform
  * headers: tests/wakeup_test.c runs this very file. loop() owns it; audio() only hears the gain and the tone
  * it makes. */
-#ifndef FRUSCIO_WAKEUP_H
-#define FRUSCIO_WAKEUP_H
+#ifndef QUIETUDE_WAKEUP_H
+#define QUIETUDE_WAKEUP_H
 #include <stdint.h>
 
 #define WAKE_STEPS 8

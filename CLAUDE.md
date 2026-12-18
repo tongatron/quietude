@@ -1,4 +1,4 @@
-# Fruscio: white noise machine firmware for the M-VAVE FM-1
+# Quietude: white noise generator firmware for the M-VAVE FM-1
 
 White, pink and brown noise made live (no loop to hear repeat), with a spectrum on the screen. Built on
 [foma](https://github.com/konsumer/foma) (GPL-3.0-only): `platform/` is foma's, vendored, and is not ours to change.
@@ -16,7 +16,7 @@ tests/run.sh --sanitize    # the same under the undefined-behaviour sanitizer
 tests/run.sh --calibrate   # print noise_gain / noise_comp, texture_gain, tone_comp (see "Calibration")
 python3 tools/gen_tables.py --check   # src/ui/spectrum_tables.h is generated: rewrite it without --check
 ./fm1 dev                  # Docker: build, serve the emulator on http://localhost:8000, rebuild on save
-./fm1 build                # Docker: build/fruscio-VERSION.fwsc and the site in build/web
+./fm1 build                # Docker: build/quietude-VERSION.fwsc and the site in build/web
 ./fm1 fmt                  # clang-format, prettier, ruff
 ```
 
@@ -33,7 +33,7 @@ python3 tools/gen_tables.py --check   # src/ui/spectrum_tables.h is generated: r
   `master_knob()` 0..1023. **MASTER is the volume and the platform applies it**: do not scale by it.
 - 96 KiB RAM. `const` data lives in flash. `settings_save` stalls the sound for ~50 ms a sector.
 
-`FRUSCIO_VERSION` in `src/main.c` (shown on the home) must match `version` in `firmware.json`.
+`QUIETUDE_VERSION` in `src/main.c` (shown on the home) must match `version` in `firmware.json`.
 
 ## Rules
 
@@ -90,7 +90,7 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 ## Layout
 
 ```
-firmware.json          name FRUSCIO, version, identity FM-1_95 (+ the minor version's last digit: 0.10 is FM-1_950, and 0.20 would be too: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
+firmware.json          name QUIETUDE, version, identity FM-1_95 (+ the minor version's last digit: 0.11 is FM-1_951, and 0.21 would be too: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
 src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, GLO held max bright (white screen, timer big, every light on; excludes night mode), lit buttons that have a function, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)

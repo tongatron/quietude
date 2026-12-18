@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The maths of the screen's animations (fire, rain, wind, sea, fan, and the pulse of the heart): integer, no platform headers, so
  * tests/viz_test.c runs the very same file. Drawing is main.c's; loop() calls these, audio() never does. */
-#ifndef FRUSCIO_VIZ_H
-#define FRUSCIO_VIZ_H
+#ifndef QUIETUDE_VIZ_H
+#define QUIETUDE_VIZ_H
 #include <stdint.h>
 
 #define VIZ_W 240      /* the animation: 240 wide, h high (64 under the values, 192 on the whole screen) */

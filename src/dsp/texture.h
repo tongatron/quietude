@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Fruscio textures: rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder. Each is made live from white noise (no recording, no loop),
+/* Quietude textures: rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder. Each is made live from white noise (no recording, no loop),
  * integer only and free of platform headers, like noise.h. Every texture comes out Q8 (24-bit on the 16-bit
  * scale) at the same RMS as the noise, NOISE_RMS, so switching between them does not change the loudness. */
-#ifndef FRUSCIO_TEXTURE_H
-#define FRUSCIO_TEXTURE_H
+#ifndef QUIETUDE_TEXTURE_H
+#define QUIETUDE_TEXTURE_H
 #include <stdint.h>
 
 #include "noise.h"

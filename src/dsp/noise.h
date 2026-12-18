@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Fruscio noise core: white, pink and brown noise, integer only.
+/* Quietude noise core: white, pink and brown noise, integer only.
  *
  * No platform headers, no float, no 64-bit division: the same file runs on the FM-1, in the browser
  * emulator and in the host tests (tests/run.sh).
@@ -7,8 +7,8 @@
  * Fixed point: every signal in here is Q8 of the 16-bit scale, i.e. 24-bit values where 256 means
  * one 16-bit LSB. The extra bits keep the filter states free of truncation bias (a Q0 one-pole filter
  * with a pole near 1 turns a -0.5 LSB rounding error into a large DC offset). */
-#ifndef FRUSCIO_NOISE_H
-#define FRUSCIO_NOISE_H
+#ifndef QUIETUDE_NOISE_H
+#define QUIETUDE_NOISE_H
 #include <stdint.h>
 
 /* The colour control: 0 white (flat), 64 pink (-3 dB/octave), 128 brown (-6 dB/octave). */

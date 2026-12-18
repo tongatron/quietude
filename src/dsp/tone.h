@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Fruscio tone: one control from dark to bright, applied to the whole sound.
+/* Quietude tone: one control from dark to bright, applied to the whole sound.
  *   below 0  a low-pass whose corner comes down from the top of the band to ~250 Hz
  *   above 0  a high shelf: the treble, from about 1 kHz up, gains up to ~8 dB
  *   0        does nothing at all (the exact samples go through)
  * Integer only, no platform headers, like noise.h. Signals are Q8 (24-bit on the 16-bit scale). */
-#ifndef FRUSCIO_TONE_H
-#define FRUSCIO_TONE_H
+#ifndef QUIETUDE_TONE_H
+#define QUIETUDE_TONE_H
 #include <stdint.h>
 
 #define TONE_STEPS 10 /* the control runs -TONE_STEPS .. +TONE_STEPS */

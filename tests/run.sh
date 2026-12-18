@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Host tests for Fruscio: the DSP is built for this computer and measured. No Docker, no device.
+# Host tests for Quietude: the DSP is built for this computer and measured. No Docker, no device.
 #
 #   tests/run.sh               build and run every test
 #   tests/run.sh --calibrate   print the level-matching constants for src/dsp/noise.c

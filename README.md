@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/media/home.png" width="240" alt="Fruscio's home screen on the FM-1: the name on pink, bars rising and falling">
+  <img src="docs/media/logo.jpg" width="220" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave">
 </p>
 
-<h1 align="center">Fruscio</h1>
+<h1 align="center">Quietude</h1>
 
-<p align="center"><b>A white noise machine for the M-VAVE FM-1.</b><br>White, pink and brown noise and ten natural textures, made live: nothing loops.</p>
+<p align="center"><b>Quietude — white noise generator</b><br><i>Sound to soften the world.</i></p>
 
 <p align="center">
   <a href="https://github.com/tongatron/FM1-whitenoise/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/FM1-whitenoise?label=release" alt="Latest release"></a>
@@ -22,12 +22,10 @@
   <a href="https://github.com/tongatron/FM1-whitenoise/releases">all versions</a>
 </p>
 
-Fruscio (Italian for “rustle”) turns the FM-1 into a bedside white noise machine. Every sound is generated as it plays, so
-there is no loop for the ear to learn: white, pink and brown noise and every shade between, five textures (rain, sea,
-wind, fan, fire) mixed in any amount, a tone control, stereo width. A sleep timer fades it out over the last minute.
-The screen shows an animation of what plays, and the panel lights only the buttons that do something.
+Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.
 
 <p align="center">
+  <img src="docs/media/home.png" width="160" alt="Quietude's home screen on the FM-1: the name on pink, bars rising and falling">
   <img src="docs/media/rain.png" width="160" alt="Scene 4 RAIN: the colour PINK, four small values, raindrops falling">
   <img src="docs/media/fire.png" width="160" alt="Scene 8 FIRE: flames under the values">
   <img src="docs/media/toast.png" width="160" alt="KNOB4 turned: SLEEP TIMER 30 MIN in big figures">
@@ -60,7 +58,7 @@ low and the FM-1 away from the pillow, and let the sleep timer end it. More on
 
 ## Install
 
-1. Download `fruscio-0.10.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
+1. Download `quietude-0.11.fwsc` from [the page](https://fm1-whitenoise.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/FM1-whitenoise/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**, or from Chrome or Edge on
    [the browser installer](https://fm1-whitenoise.tongatron.org/emulator/#install).
@@ -124,7 +122,7 @@ Only Docker is needed for the firmware; the tests need only a C compiler.
 ```sh
 tests/run.sh          # every host test
 ./fm1 dev             # the emulator on http://localhost:8000, rebuilt on save
-./fm1 build           # build/fruscio-VERSION.fwsc and the site in build/web
+./fm1 build           # build/quietude-VERSION.fwsc and the site in build/web
 ```
 
 | Path | What |
@@ -142,7 +140,7 @@ what "done" means, how the level matching is calibrated.
 ## Releases
 
 Each version is a [GitHub release](https://github.com/tongatron/FM1-whitenoise/releases) with its `.fwsc` package
-attached. The package identity is `FM-1_95` and the minor version's last digit (0.10 is `FM-1_950`).
+attached. The package identity is `FM-1_95` and the minor version's last digit (0.11 is `FM-1_951`).
 
 ## Licence
 

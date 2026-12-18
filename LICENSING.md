@@ -38,7 +38,7 @@ terms (FM-1 devices only), as `platform/mvave/LICENSE.md` and `platform/mvave/TH
 and `bridge.h` are foma's; `tools/mvpack.py` is a Python port of fm1_open's `sdk/Package.cs` (MIT, kagaimiq and
 M-VAVE).
 
-Fruscio: `src/`, `tests/`, `tools/gen_tables.py`, `firmware.json`, `CLAUDE.md`, and its changes to the rest, by the Fruscio contributors, on [foma](https://github.com/konsumer/foma).
+Quietude: `src/`, `tests/`, `tools/gen_tables.py`, `firmware.json`, `CLAUDE.md`, and its changes to the rest, by the Quietude contributors, on [foma](https://github.com/konsumer/foma).
 
 ## Third-party material
 
