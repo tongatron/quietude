@@ -56,8 +56,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#ffffff;--bg2:#f6f8fa;--ink:#1f2328;--dim:#59636e;--line:#d1d9e0;--link:#0969da;--accent:#cf3d6b;--pinkbg:#ffeff3;--green:#1f883d;--greenh:#1a7f37;--warnbg:#fff8c5;--warnline:#d4a72c;--code:#eff2f5;--ok:#1a7f37;--unk:#9a6700}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--bg2:#151b23;--ink:#f0f6fc;--dim:#9198a1;--line:#3d444d;--link:#4493f8;--accent:#ff8fa6;--pinkbg:#2a1a20;--green:#238636;--greenh:#2ea043;--warnbg:#272115;--warnline:#9e6a03;--code:#262c36;--ok:#3fb950;--unk:#d29922}}
+:root{--bg:#ffffff;--bg2:#f6f8fa;--ink:#1f2328;--dim:#59636e;--line:#d1d9e0;--link:#0969da;--accent:#cf3d6b;--pinkbg:#ffeff3;--green:#1f883d;--greenh:#1a7f37;--okbg:#dafbe1;--okline:#4ac26b;--code:#eff2f5;--ok:#1a7f37;--unk:#9a6700}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--bg2:#151b23;--ink:#f0f6fc;--dim:#9198a1;--line:#3d444d;--link:#4493f8;--accent:#ff8fa6;--pinkbg:#2a1a20;--green:#238636;--greenh:#2ea043;--okbg:#0f2a17;--okline:#238636;--code:#262c36;--ok:#3fb950;--unk:#d29922}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
@@ -105,8 +105,9 @@ tr:nth-child(2n){background:var(--bg2)}
 .ctl td:nth-child(2){font-weight:600;white-space:nowrap}
 .st td:first-child{font-weight:600}
 .ok{color:var(--ok);font-weight:600}.unk{color:var(--unk);font-weight:600}
-.warn{background:var(--warnbg);border:1px solid var(--warnline);border-radius:6px;padding:12px 16px;margin:0 0 16px}
+.warn{background:var(--okbg);border:1px solid var(--okline);border-radius:6px;padding:12px 16px;margin:0 0 16px}
 .install{max-width:860px}
+.gal{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.gal img{width:calc(16.66% - 9px);min-width:96px;height:auto;border:1px solid var(--line);border-radius:6px;image-rendering:auto}
 .links2{padding-left:2em}
 .topbar{background:#141416;border-bottom:1px solid #2a2c31}
 .topbar b{color:#f0f6fc;flex:none}.topbar nav{flex:none}.topbar nav a{color:#d6dae0;flex:none}.topbar nav a:hover{background:#2a2c31}
@@ -124,7 +125,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <body>
 <div class="topbar"><div class="in">
  <b>Quietude</b>
- <nav aria-label="Sections"><a href="#try">Try it</a><a href="#features">Features</a><a href="#gently">Use it gently</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#links">Links</a></nav>
+ <nav aria-label="Sections"><a href="#try">Try it</a><a href="#screens">Screens</a><a href="#features">Features</a><a href="#gently">Use it gently</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#links">Links</a></nav>
 </div></div>
 <header class="herobg"><div class="herowrap">
  <img class="mark" src="/media/logo-mark.png" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave" width="778" height="672">
@@ -137,7 +138,6 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  <div class="cta">
   <a class="btn primary big" href="#install">Download 0.12</a>
   <a class="btn big" href="https://github.com/tongatron/Quietude">Source on GitHub</a>
-  <a class="btn big" href="https://tongatron.org">tongatron.org</a>
  </div>
 </div>
 </div></header>
@@ -166,6 +166,25 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
    <p class="small">Sound starts only after your click; its volume also depends on your computer's. The emulator does not prove the chip's timing.</p>
   </div>
  </div>
+</section>
+
+<section id="screens">
+ <h2>What the screen shows</h2>
+ <p class="gal">
+  <img src="/media/home.png" width="128" height="128" alt="Quietude's home screen on the FM-1: the name on pink, bars rising and falling">
+  <img src="/media/toast.png" width="128" height="128" alt="KNOB4 turned: SLEEP TIMER 15 MIN in big figures">
+  <img src="/media/bars.png" width="128" height="128" alt="The spectrum's bars of pink noise">
+  <img src="/media/bright.png" width="128" height="128" alt="Max bright: a white screen with the sleep timer">
+  <img src="/media/rain.png" width="128" height="128" alt="RAIN: raindrops fall and rings spread where they land">
+  <img src="/media/fire.png" width="128" height="128" alt="FIRE: embers, flames and sparks that rise and cool">
+  <img src="/media/sea-full.png" width="128" height="128" alt="SEA on the whole screen: three swells one behind the other, foam on the nearest">
+  <img src="/media/fire-full.png" width="128" height="128" alt="FIRE on the whole screen">
+  <img src="/media/womb-full.png" width="128" height="128" alt="WOMB: the heart swells and a ring leaves it on every beat">
+  <img src="/media/train-full.png" width="128" height="128" alt="TRAIN: a night ride, poles and wires, far lights, sleepers under the rails">
+  <img src="/media/crickets-full.png" width="128" height="128" alt="CRICKETS: fireflies that glow and fade, grass at the bottom">
+  <img src="/media/thunder-full.png" width="128" height="128" alt="THUNDER: dark rain and a branching bolt that lights the sky">
+ </p>
+ <p class="small">The screens of version 0.12: the home, a control turned, the spectrum, max bright, and the animations of rain, fire, sea, womb, train, crickets and thunder (the other textures have theirs too).</p>
 </section>
 
 <section id="features">
@@ -311,7 +330,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <section id="install">
  <h2>Install</h2>
  <div class="install">
-  <div class="warn"><b>Read this first.</b> Quietude has been tested on one FM-1: bootloader <code>m-bootloader 2.4-395e6cc</code>, flash chip <code>0x856014 (old)</code>, 1 MiB. It has not been tried on FM-1 units with the newer flash. You install it at your own risk. Back up your FM-1 and make sure you know how to go back to the official firmware (V15) first.</div>
+  <div class="warn"><b>Tested on both chips.</b> Quietude has been tried on two FM-1 units, one with each flash chip: <code>0x856014</code> (the old one) and <code>0xB36014</code> (the newer one), both 1 MiB, bootloader <code>m-bootloader 2.4-395e6cc</code>. As with any firmware, you install it at your own risk: keep a way back to the official firmware (V15) at hand. If it does not start, hold <b>OCT−</b> while switching on: the USB rescue.</div>
   <p><a class="btn primary big" href="/download/quietude-0.12.fwsc" download>Download quietude-0.12.fwsc</a></p>
   <p class="small">Version 0.12 · identity FM-1_952 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/Quietude/releases">all versions on GitHub</a></p>
   <h3>With M-Flasher</h3>

@@ -131,11 +131,11 @@ docs/                  design.html (Italian), foma.md
 - **The ten animations new in 0.12** are checked in the emulator (band and whole screen), not read on the chip: sea, womb and train redraw more rows than before, so the DRAW figures on the ARP screen's second page may be higher than for 0.11. Nobody has read them.
 - foma's emulator plays the sound; it does not prove the chip's timing.
 - Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
-  the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Not tried on the newer flash variant. Still not measured: battery, a whole night, the screen cost. The audio load is read: 24-25 % of a block.
+  the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Also reported by the human as tried on the newer flash (0xB36014); no readings from that unit are recorded here. Still not measured: battery, a whole night, the screen cost. The audio load is read: 24-25 % of a block.
 
 ## Not built yet (the roadmap on `docs/design.html`)
 
 Nothing: every roadmap item is built (noise, textures, tone, sleep timer, scenes, night mode, key lock). What is left is
-not code: listen to it on the FM-1 and tune, measure the CPU of `audio()` on the chip, try the newer flash variant. Anything
+not code: listen to it on the FM-1 and tune, measure the CPU of `audio()` on the chip, read the same figures on the newer flash. Anything
 new needs the same treatment as the noise: integer DSP in `src/dsp/`, a host test with a stated limit, a glide on every
 parameter.
