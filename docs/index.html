@@ -125,7 +125,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 <body>
 <div class="topbar"><div class="in">
  <b>Quietude</b>
- <nav aria-label="Sections"><a href="#try">Try it</a><a href="#screens">Screens</a><a href="#features">Features</a><a href="#gently">Use it gently</a><a href="#use">How to use</a><a href="#tech">Technical</a><a href="#install">Install</a><a href="#links">Links</a></nav>
+ <nav aria-label="Sections"><a href="#try">Try it</a><a href="#screens">Screenshots</a><a href="#features">Features</a><a href="#gently">Use it gently</a><a href="#use">How to use</a><a href="#install">Install</a><a href="#tech">Technical</a><a href="#links">Links</a></nav>
 </div></div>
 <header class="herobg"><div class="herowrap">
  <img class="mark" src="/media/logo-mark.png" alt="Quietude logo: a glowing circle, an FM-1 panel and a soft sound wave" width="778" height="672">
@@ -169,7 +169,7 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
 </section>
 
 <section id="screens">
- <h2>What the screen shows</h2>
+ <h2>Screenshots</h2>
  <p class="gal">
   <img src="/media/home.png" width="128" height="128" alt="Quietude's home screen on the FM-1: the name on pink, bars rising and falling">
   <img src="/media/toast.png" width="128" height="128" alt="KNOB4 turned: SLEEP TIMER 15 MIN in big figures">
@@ -285,6 +285,24 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
  </div>
 </section>
 
+<section id="install">
+ <h2>Install</h2>
+ <div class="install">
+  <div class="warn"><b>Tested on both chips.</b> Quietude has been tried on two FM-1 units, one with each flash chip: <code>0x856014</code> (the old one) and <code>0xB36014</code> (the newer one), both 1 MiB. As with any firmware, you install it at your own risk: keep a way back to the official firmware (V15) at hand. If it does not start, hold <b>OCT−</b> while switching on: the USB rescue.</div>
+  <p><a class="btn primary big" href="/download/quietude-0.12.fwsc" download>Download quietude-0.12.fwsc</a></p>
+  <p class="small">Version 0.12 · identity FM-1_952 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/Quietude/releases">all versions on GitHub</a></p>
+  <h3>With M-Flasher</h3>
+  <ol>
+   <li>Download the file above.</li>
+   <li>Connect the FM-1 to the computer with a USB cable and open M-Flasher.</li>
+   <li>Choose <code>quietude-0.12.fwsc</code> and confirm.</li>
+   <li>Wait until it finishes, without unplugging or switching off. The FM-1 restarts by itself.</li>
+  </ol>
+  <h3>If it does not start</h3>
+  <p>Hold <b>OCT−</b> while switching the FM-1 on: it starts the USB rescue (no sound, update only). From there install again with M-Flasher.</p>
+ </div>
+</section>
+
 <section id="tech">
  <h2>Technical information</h2>
  <div class="facts">
@@ -324,25 +342,6 @@ kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border
     <li>License: GPL-3.0-only, like foma.</li>
    </ul>
   </div>
- </div>
-</section>
-
-<section id="install">
- <h2>Install</h2>
- <div class="install">
-  <div class="warn"><b>Tested on both chips.</b> Quietude has been tried on two FM-1 units, one with each flash chip: <code>0x856014</code> (the old one) and <code>0xB36014</code> (the newer one), both 1 MiB, bootloader <code>m-bootloader 2.4-395e6cc</code>. As with any firmware, you install it at your own risk: keep a way back to the official firmware (V15) at hand. If it does not start, hold <b>OCT−</b> while switching on: the USB rescue.</div>
-  <p><a class="btn primary big" href="/download/quietude-0.12.fwsc" download>Download quietude-0.12.fwsc</a></p>
-  <p class="small">Version 0.12 · identity FM-1_952 · <code>.fwsc</code> package · about 600 KB · <a href="https://github.com/tongatron/Quietude/releases">all versions on GitHub</a></p>
-  <h3>With M-Flasher</h3>
-  <ol>
-   <li>Download the file above.</li>
-   <li>Connect the FM-1 to the computer with a USB cable and open M-Flasher.</li>
-   <li>Choose <code>quietude-0.12.fwsc</code> and confirm.</li>
-   <li>Wait until it finishes, without unplugging or switching off. The FM-1 restarts by itself.</li>
-  </ol>
-  <p class="small">These M-Flasher steps are generic: its own documentation was not found. The <code>.fwsc</code> format is the one the other FM-1 flashers use.</p>
-  <h3>If it does not start</h3>
-  <p>Hold <b>OCT−</b> while switching the FM-1 on: it starts the USB rescue (no sound, update only). From there install again with M-Flasher.</p>
  </div>
 </section>
 

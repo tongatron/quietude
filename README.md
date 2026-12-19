@@ -53,8 +53,7 @@ The screens of version 0.12: the home, a control turned, the spectrum, max brigh
 3. Wait until it restarts by itself. Then press **PLAY**.
 
 > [!TIP]
-> Tested on two FM-1 units, one with each flash chip: `0x856014` (old) and `0xB36014` (newer), both 1 MiB, bootloader
-> `m-bootloader 2.4-395e6cc`. Installing firmware is still at your own risk: keep a way back to the official firmware
+> Tested on two FM-1 units, one with each flash chip: `0x856014` (old) and `0xB36014` (newer), both 1 MiB. Installing firmware is still at your own risk: keep a way back to the official firmware
 > (V15) at hand. If it does not start, hold **OCT−** while switching on: the USB rescue.
 
 ## Controls
