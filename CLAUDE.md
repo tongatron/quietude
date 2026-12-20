@@ -90,7 +90,7 @@ because the target is the level you hear, not the level of energy below 7 Hz tha
 ## Layout
 
 ```
-firmware.json          name QUIETUDE, version, identity FM-1_95 (+ the minor version's last digit: 0.12 is FM-1_952, and 0.22 would be too: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
+firmware.json          name QUIETUDE, version, identity FM-1_37 (+ the minor version's last digit: 1.0 is FM-1_370, 1.1 FM-1_371; 0.x releases used FM-1_95x, which other firmware on The Firmware Hub also use, so it was changed at 1.0; platform/build.py allows only FM-1_ + two digits, and the next minor digit repeats every ten minors: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
 src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, GLO held max bright (white screen, timer big, every light on; excludes night mode), lit buttons that have a function, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)

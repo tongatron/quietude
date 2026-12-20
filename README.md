@@ -127,7 +127,7 @@ what "done" means, how the level matching is calibrated.
 ## Releases
 
 Each version is a [GitHub release](https://github.com/tongatron/quietude/releases) with its `.fwsc` package
-attached. The package identity is `FM-1_95` and the minor version's last digit (1.0 is `FM-1_950`).
+attached. The package identity is `FM-1_37` and the minor version's last digit (1.0 is `FM-1_370`).
 
 ## Licence
 
