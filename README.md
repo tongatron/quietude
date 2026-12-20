@@ -47,6 +47,10 @@ The screens of version 1.0: the home, a control turned, the spectrum, max bright
 
 ## Install
 
+Quietude is also on two firmware hubs that install it from the browser:
+[The Firmware Hub](https://thefirmwarehub.com/firmware/quietude/) and
+[mutant.cloud](https://mutant.cloud/#/p/quietude). Or by hand:
+
 1. Download `quietude-1.0.fwsc` from [the page](https://quietude.tongatron.org/#install) or from
    [the latest release](https://github.com/tongatron/quietude/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**.
