@@ -1,0 +1,11 @@
+{
+  "what": "A white noise machine that makes its sound live, so there is no loop to repeat: white, pink and brown noise, ten textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), tone, width, scenes, a sleep timer and a gentle wake-up. The screen shows a spectrum and quiet animations.",
+  "displayname": "Quietude",
+  "author": "tongatron",
+  "kinds": [
+    "other"
+  ],
+  "play": "https://quietude.tongatron.org/#try",
+  "image": "docs/media/home.png",
+  "color": "#FF8FA6"
+}
