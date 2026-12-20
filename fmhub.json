@@ -7,5 +7,6 @@
   ],
   "play": "https://quietude.tongatron.org/#try",
   "image": "docs/media/home.png",
-  "color": "#FF8FA6"
+  "color": "#FF8FA6",
+  "verify": "hub-ed11aa6e"
 }
