@@ -96,7 +96,7 @@ press **Switch on**, then **PLAY**. The keys `Z X C V B N M ,` play the scenes.
 | DC | −79.8 dBFS or better | below −60 dBFS |
 | Headroom: 10 min of brown mono at full level | never on the rail; 0.002 % in the soft-clip knee | never on the rail |
 | **Audio load on a real FM-1** (ARP screen, texture 85 % + tone) | **24–25 % of each 5.8 ms block, 0 of 39 111 blocks late** | under 100 % |
-| Size | code 65 of 567 KiB, RAM 19 of 96 KiB | |
+| Size | code 72 of 567 KiB, RAM 20 of 96 KiB | |
 
 About 2 million automated checks run on the computer (`tests/run.sh`), on the very C files the FM-1 runs, also under
 the undefined-behaviour sanitizer and with floating point forbidden. Not measured yet: a whole night, the battery, the
