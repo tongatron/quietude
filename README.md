@@ -10,7 +10,7 @@
 <p align="center"><b>Quietude — white noise generator</b><br><i>Sound to soften the world.</i></p>
 
 <p align="center">
-  <a href="https://github.com/tongatron/Quietude/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/Quietude?label=release" alt="Latest release"></a>
+  <a href="https://github.com/tongatron/quietude/releases/latest"><img src="https://img.shields.io/github/v/release/tongatron/quietude?label=release" alt="Latest release"></a>
   <a href="LICENSING.md"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-blue" alt="Licence: GPL-3.0-only"></a>
   <img src="https://img.shields.io/badge/device-M--VAVE%20FM--1-ff8fa6" alt="Device: M-VAVE FM-1">
   <a href="https://github.com/konsumer/foma"><img src="https://img.shields.io/badge/built%20on-foma-555" alt="Built on foma"></a>
@@ -22,7 +22,7 @@
   <a href="https://quietude.tongatron.org/#install">install</a> ·
   <a href="https://quietude.tongatron.org/#use">how to use</a> ·
   <a href="https://quietude.tongatron.org/#tech">technical</a> ·
-  <a href="https://github.com/tongatron/Quietude/releases">all versions</a>
+  <a href="https://github.com/tongatron/quietude/releases">all versions</a>
 </p>
 
 Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synthesised live as it plays—so there is never a loop for the ear to catch onto. Blend white, pink and brown noise across every shade in between, layer ten living textures (rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder), shape tone and stereo width, and let a sleep timer gently fade it out over the final minute. The screen mirrors what you hear with quiet animations, while only active controls light up on the panel.
@@ -43,12 +43,12 @@ Quietude turns the M-VAVE FM-1 into a bedside sound machine. Every sound is synt
   <img src="docs/media/thunder-full.png" width="128" alt="THUNDER: dark rain and a branching bolt that lights the sky">
 </p>
 
-The screens of version 0.12: the home, a control turned, the spectrum, max bright, and the animations of rain, fire, sea, womb, train, crickets and thunder (the other textures have theirs too).
+The screens of version 1.0: the home, a control turned, the spectrum, max bright, and the animations of rain, fire, sea, womb, train, crickets and thunder (the other textures have theirs too).
 
 ## Install
 
-1. Download `quietude-0.12.fwsc` from [the page](https://quietude.tongatron.org/#install) or from
-   [the latest release](https://github.com/tongatron/Quietude/releases/latest).
+1. Download `quietude-1.0.fwsc` from [the page](https://quietude.tongatron.org/#install) or from
+   [the latest release](https://github.com/tongatron/quietude/releases/latest).
 2. Connect the FM-1 with a USB data cable and install the file with **M-Flasher**.
 3. Wait until it restarts by itself. Then press **PLAY**.
 
@@ -118,7 +118,7 @@ tests/run.sh          # every host test
 | `src/dsp/` | noise, textures, tone, the engine, the sleep timer: integer C99, no platform headers |
 | `src/ui/` | the spectrum, the animations, scenes, night mode, key lock |
 | `tests/` | the host tests and `run.sh` |
-| `docs/index.html` | [the page](https://quietude.tongatron.org/); `docs/design.html` the design notes (Italian) |
+| `docs/index.html` | [the page](https://quietude.tongatron.org/); `docs/design/index.html` the design notes (Italian) |
 | `platform/`, `web/`, `tools/` | foma's: the platform, the emulator page, the build |
 
 `CLAUDE.md` is the working agreement for Claude Code, which wrote this firmware with the author: the chip's rules,
@@ -126,8 +126,8 @@ what "done" means, how the level matching is calibrated.
 
 ## Releases
 
-Each version is a [GitHub release](https://github.com/tongatron/Quietude/releases) with its `.fwsc` package
-attached. The package identity is `FM-1_95` and the minor version's last digit (0.12 is `FM-1_952`).
+Each version is a [GitHub release](https://github.com/tongatron/quietude/releases) with its `.fwsc` package
+attached. The package identity is `FM-1_95` and the minor version's last digit (1.0 is `FM-1_950`).
 
 ## Licence
 

@@ -3,10 +3,10 @@
 White, pink and brown noise made live (no loop to hear repeat), with a spectrum on the screen. Built on
 [foma](https://github.com/konsumer/foma) (GPL-3.0-only): `platform/` is foma's, vendored, and is not ours to change.
 `docs/foma.md` is foma's own README; `docs/index.html` is the project's home page (English, served at `/`);
-`docs/design.html` is the design notes (Italian, on purpose: leave it Italian; served at `/design/`).
+`docs/design/index.html` is the design notes (Italian, on purpose: leave it Italian; served at `/design/`).
 
 **Language:** everything in this repo is English (code, comments, on-device text, docs, commit messages), except
-`docs/design.html`. The people working on it talk in Italian; that stays in chat.
+`docs/design/index.html`. The people working on it talk in Italian; that stays in chat.
 
 ## Commands
 
@@ -108,8 +108,8 @@ src/ui/spectrum.[ch]   256-point integer FFT -> 24 bars; spectrum_tables.h is ge
 tests/                 check.h, spectrum_test.c (the noise), ui_test.c (the analyser), run.sh
 tools/gen_tables.py    writes src/ui/spectrum_tables.h
 platform/ web/ tools/  foma's (build.py, flash.py, ...): not ours
-deploy/                make_emu.py: turns foma's build/web into the files the pages load (/emu/app.js ...): run `python3 deploy/make_emu.py build/web DIR` after every build and publish DIR as site/emu/ with docs/emu.css. The site has no page for the emulator: it sits inside docs/index.html and docs/design.html (markup in docs/emu-snippet.html)
-docs/                  design.html (Italian), foma.md
+deploy/                make_emu.py: turns foma's build/web into the files the pages load (/emu/app.js ...): run `python3 deploy/make_emu.py build/web docs/emu` after every build; the site is published by GitHub Pages from docs/. The site has no page for the emulator: it sits inside docs/index.html and docs/design.html (markup in docs/emu-snippet.html)
+docs/                  the site served by GitHub Pages at quietude.tongatron.org (CNAME): index.html, design/index.html (Italian), emu/ (make_emu.py output, committed: run `python3 deploy/make_emu.py build/web docs/emu` after every build), download/ (the current .fwsc), media/, foma.md
 ```
 
 ## Unknowns (do not state these as facts)
@@ -133,7 +133,7 @@ docs/                  design.html (Italian), foma.md
 - Verified so far: `./fm1 build` passes (code 54 of 567 KiB, RAM 12 of 96 KiB, pool 127 of 336 KiB) and the emulator draws
   the screen and spectrum. Verified by the human on one real FM-1 (bootloader `m-bootloader 2.4-395e6cc`, flash chip `0x856014 (old)`, 1 MiB): it installs and works. Also reported by the human as tried on the newer flash (0xB36014); no readings from that unit are recorded here. Still not measured: battery, a whole night, the screen cost. The audio load is read: 24-25 % of a block.
 
-## Not built yet (the roadmap on `docs/design.html`)
+## Not built yet (the roadmap on `docs/design/index.html`)
 
 Nothing: every roadmap item is built (noise, textures, tone, sleep timer, scenes, night mode, key lock). What is left is
 not code: listen to it on the FM-1 and tune, measure the CPU of `audio()` on the chip, read the same figures on the newer flash. Anything

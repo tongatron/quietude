@@ -10,7 +10,7 @@ so that it can live inside our own pages:
   - every class it puts on the panel gets the prefix "q-" (our pages have .btn, .device, .bezel ...);
   - files are fetched next to app.js, wherever it is served from;
   - it stops renaming the document and stops toggling tabs.
-The markup it expects is in docs/emu-snippet.html, the styles in docs/emu.css (both ours). If foma's app.js
+The markup it expects is in docs/emu-snippet.html, the styles in docs/emu/emu.css (both ours). If foma's app.js
 changes so that a patch no longer matches, this script stops with an error instead of publishing a half-patch.
 """
 import re
