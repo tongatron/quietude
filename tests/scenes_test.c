@@ -38,15 +38,16 @@ int main(void) {
   CHECK(scene_empty(&s) && scene_valid(&s), "a cleared slot is not an empty valid slot");
   s = scene_factory[3];
   CHECK(!scene_empty(&s), "a factory scene reads as empty");
-  scene_t bad[6];
-  for (int i = 0; i < 6; i++) bad[i] = scene_factory[3];
+  scene_t bad[7];
+  for (int i = 0; i < 7; i++) bad[i] = scene_factory[3];
   bad[0].colour = 129;
   bad[1].width = 101;
   bad[2].level = 101;
   bad[3].texture = TEX_COUNT; /* the first one that does not exist */
   bad[4].tex_amt = 101;
   bad[5].tone = 11;
-  for (int i = 0; i < 6; i++) CHECK(!scene_valid(&bad[i]), "corrupt scene %d was accepted", i);
+  bad[6].pace = TEX_PACES;
+  for (int i = 0; i < 7; i++) CHECK(!scene_valid(&bad[i]), "corrupt scene %d was accepted", i);
   bad[5].tone = -11;
   CHECK(!scene_valid(&bad[5]), "tone -11 was accepted");
   return checks_report("scenes_test");

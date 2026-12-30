@@ -22,9 +22,13 @@
 static const char *NAME[TEX_COUNT] = {"none", "rain", "sea", "wind", "fan", "fire", "stream", "womb", "train", "crickets", "thunder"};
 static float bufl[N], bufr[N];
 
-static void render(int kind, int raw) {
+static double cycle_s; /* womb, train: the mean length of a cycle in the last render */
+
+static void render(int kind, int raw, int pace) {
   texture_t t;
   texture_init(&t, 12345);
+  texture_set_pace(&t, pace);
+  long first = -1, last = 0, beats = 0;
   for (long i = 0; i < N; i++) {
     int32_t l, r;
     if (raw) {
@@ -34,7 +38,13 @@ static void render(int kind, int raw) {
     }
     bufl[i] = (float)(l / 256.0);
     bufr[i] = (float)(r / 256.0);
+    if (texture_has_pace(kind) && t.beat == 0) {
+      if (first < 0) first = i;
+      else beats++;
+      last = i;
+    }
   }
+  cycle_s = beats ? (double)(last - first) / (double)beats / FS : 0;
 }
 
 static double rms_of(const float *x, long n) {
@@ -48,11 +58,22 @@ static double rms_of(const float *x, long n) {
 static int calibrate(void) {
   printf("texture_gain (paste into src/dsp/texture.c):\n{32768");
   for (int k = 1; k < TEX_COUNT; k++) {
-    render(k, 1);
+    render(k, 1, 0);
     double rms = (rms_of(bufl, N) + rms_of(bufr, N)) / 2;
     printf(", %.0f", NOISE_RMS / rms * 32768.0);
   }
-  printf("}\n");
+  printf("}\ntexture_pace_gain (the same file):\n");
+  for (int w = 0; w < 2; w++) {
+    int k = w ? TEX_TRAIN : TEX_WOMB;
+    double ref = 0;
+    for (int p = 0; p < TEX_PACES; p++) {
+      render(k, 1, p);
+      double rms = (rms_of(bufl, N) + rms_of(bufr, N)) / 2;
+      if (p == 0) ref = rms;
+      printf("%s%.0f", p ? ", " : "    {", ref / rms * 32768.0);
+    }
+    printf("},\n");
+  }
   return 0;
 }
 
@@ -163,12 +184,12 @@ static double tonality(double f0, double f1) {
   return 10 * log10(mx / v[k / 2]);
 }
 
-static void measure_engine_mix(int kind) {
+static void measure_engine_mix(int kind, int pace) {
   /* the texture through the engine: the level stays within 1 dB from 0 to 100 % texture */
   for (int amt = 0; amt <= 32768; amt += 8192) {
     engine_t e;
     engine_init(&e, 777);
-    engine_params_t p = {NOISE_COLOUR_PINK, 32768, 32768, kind, amt, 0};
+    engine_params_t p = {NOISE_COLOUR_PINK, 32768, 32768, kind, amt, 0, pace};
     int32_t out[512];
     double s = 0, m = 0;
     long n = 0;
@@ -188,13 +209,102 @@ static void measure_engine_mix(int kind) {
   }
 }
 
+/* Womb and train at every pace: the beat is as slow as asked, and nothing else about the texture is lost. */
+static void measure_paces(void) {
+  for (int w = 0; w < 2; w++) {
+    int k = w ? TEX_TRAIN : TEX_WOMB;
+    double ref = 0;
+    for (int p = 0; p < TEX_PACES; p++) {
+      render(k, 0, p);
+      if (p == 0) ref = cycle_s;
+      double pct = 100 * ref / cycle_s, rl = rms_of(bufl, N), rr = rms_of(bufr, N), mean = 0, cross = 0;
+      long knee = 0;
+      for (long i = 0; i < N; i++) {
+        mean += bufl[i], cross += (double)bufl[i] * bufr[i], knee += fabs(bufl[i]) > 24575;
+      }
+      double dl = 20 * log10(rl / NOISE_RMS), dr = 20 * log10(rr / NOISE_RMS), dc = 20 * log10(fabs(mean / (double)N) / 32768.0 + 1e-9);
+      double corr = cross / ((double)N * rl * rr), kn = 100.0 * (double)knee / (double)N;
+      double de = depth(envelope(bufl, N, 20));
+      /* frames as much longer as the cycle is, so a beat spans as many of them, and drifts by as many, as at 100 % */
+      double re = regular(envelope(bufl, N, 2000 / TEX_PACE_PCT(p)), w ? 40 : 35, w ? 55 : 50);
+      spectrum_of(bufl, N);
+      double lo = band_fraction(0, 250);
+      printf("  %-5s pace %3d%%: a cycle %.2f s  level %+.2f/%+.2f dB  corr %+.3f  knee %.4f%%  depth %.1f dB  regularity %+.2f  below 250 Hz %.0f%%\n", NAME[k], TEX_PACE_PCT(p), cycle_s, dl, dr, corr, kn, de, re, 100 * lo);
+      CHECK(fabs(pct - TEX_PACE_PCT(p)) < 1.0, "%s asked for %d%% beats at %.1f%%", NAME[k], TEX_PACE_PCT(p), pct);
+      CHECK(fabs(dl) < 1.0 && fabs(dr) < 1.0, "%s at %d%%: level %+.2f / %+.2f dB from the noise", NAME[k], TEX_PACE_PCT(p), dl, dr);
+      CHECK(dc < -60, "%s at %d%%: DC %.1f dBFS", NAME[k], TEX_PACE_PCT(p), dc);
+      CHECK(fabs(corr) < (w ? 0.2 : 0.4), "%s at %d%%: left/right correlation %.3f", NAME[k], TEX_PACE_PCT(p), corr);
+      CHECK(kn < 0.25, "%s at %d%%: %.4f%% above the knee", NAME[k], TEX_PACE_PCT(p), kn);
+      CHECK(de > (w ? 4.0 : 6.0), "%s at %d%%: the envelope moves %.1f dB", NAME[k], TEX_PACE_PCT(p), de);
+      CHECK(re > 0.1, "%s at %d%% is not regular: %+.2f", NAME[k], TEX_PACE_PCT(p), re);
+      CHECK(lo > 0.5, "%s at %d%%: %.0f%% of its power below 250 Hz", NAME[k], TEX_PACE_PCT(p), 100 * lo);
+    }
+    measure_engine_mix(k, TEX_PACES - 1);
+
+    /* a pace turned in the middle of a cycle: that cycle ends when it was going to, and the level glides */
+    texture_t t;
+    texture_init(&t, 99);
+    int32_t g = t.pace_g, worst = 0;
+    int cut = 0;
+    for (long i = 0; i < 40L * FS; i++) {
+      uint32_t next = t.beat + 1, cycle = t.cycle;
+      if (i % 7919 == 0) texture_set_pace(&t, (int32_t)((i / 7919 * 5) % TEX_PACES));
+      int32_t l, r;
+      texture_frame(&t, k, &l, &r);
+      if (next < cycle ? (t.beat != next || t.cycle != cycle) : t.beat != 0) cut++;
+      if (abs(t.pace_g - g) > worst) worst = abs(t.pace_g - g);
+      g = t.pace_g;
+    }
+    CHECK(cut == 0, "%s: %d samples off the beat the cycle was going to have", NAME[k], cut);
+    CHECK(worst <= 8, "%s: the level jumps by %d of 32768 in a sample", NAME[k], (int)worst);
+    texture_set_pace(&t, -3);
+    CHECK(t.pace == 0, "pace -3 is not held to 0");
+    texture_set_pace(&t, 99);
+    CHECK(t.pace == TEX_PACES - 1, "pace 99 is not held to the slowest");
+  }
+}
+
+/* Switching between textures in the engine: whatever the outgoing one was doing, and whenever it is turned, the first beat
+ * of womb and train comes soon and its cycle is at its own pace; the others are left with no pace gain. */
+static void measure_switches(void) {
+  static const int FROM[3] = {TEX_TRAIN, TEX_WOMB, TEX_RAIN};
+  double late = 0;
+  for (int f = 0; f < 3; f++) {
+    for (int w = 0; w < 2; w++) {
+      int to = w ? TEX_TRAIN : TEX_WOMB;
+      if (to == FROM[f]) continue;
+      for (int at = 0; at < 24; at++) { /* 24 places in the outgoing cycle, 0.1 s apart */
+        engine_t e;
+        engine_init(&e, 4242);
+        engine_params_t p = {NOISE_COLOUR_PINK, 32768, 32768, FROM[f], 32768, 0, TEX_PACES - 1};
+        int32_t out[2];
+        for (long i = 0; i < 3L * FS + at * 4410L; i++) out[0] = out[1] = 0, engine_render(&e, &p, out, 1);
+        p.texture = to, p.pace = 0;
+        long since = -1;
+        for (long i = 0; i < 4L * FS && !(since > 100 && e.tex.beat == 0); i++) {
+          out[0] = out[1] = 0;
+          engine_render(&e, &p, out, 1);
+          if (e.tex_kind == to) since++;
+        }
+        if ((double)since / FS > late) late = (double)since / FS;
+        CHECK(e.tex.beat == 0 && since < FS / 5, "%s after %s: the first beat after %.2f s", NAME[to], NAME[FROM[f]], (double)since / FS);
+        CHECK(e.tex.stretch == 256 && e.tex.cycle >= 35000 && e.tex.cycle < 45000, "%s after %s: the first cycle is %u samples, not at its own pace", NAME[to], NAME[FROM[f]], (unsigned)e.tex.cycle);
+        p.texture = TEX_RAIN;
+        for (long i = 0; i < 2L * FS; i++) out[0] = out[1] = 0, engine_render(&e, &p, out, 1);
+        CHECK(e.tex.pace_g == 32768, "rain after %s keeps a pace gain of %d", NAME[to], (int)e.tex.pace_g);
+      }
+    }
+  }
+  printf("  after a switch the first beat comes within %.2f s\n", late);
+}
+
 int main(int argc, char **argv) {
   if (argc > 1 && strcmp(argv[1], "--calibrate") == 0) {
     return calibrate();
   }
   double hi[TEX_COUNT], lo[TEX_COUNT], kurt[TEX_COUNT], ac[TEX_COUNT], dep[TEX_COUNT], reg[TEX_COUNT], low[TEX_COUNT], ton[TEX_COUNT];
   for (int k = 1; k < TEX_COUNT; k++) {
-    render(k, 0);
+    render(k, 0, 0);
     double rl = rms_of(bufl, N), rr = rms_of(bufr, N);
     double dl = 20 * log10(rl / NOISE_RMS), dr = 20 * log10(rr / NOISE_RMS);
     CHECK(fabs(dl) < 1.0 && fabs(dr) < 1.0, "%s: level %+.2f / %+.2f dB from the noise", NAME[k], dl, dr);
@@ -250,7 +360,9 @@ int main(int argc, char **argv) {
   CHECK(hi[TEX_THUNDER] - lo[TEX_THUNDER] > 2.5, "there is no rumble: %.1f dB between its loudest and quietest second", hi[TEX_THUNDER] - lo[TEX_THUNDER]);
 
   for (int k = 1; k < TEX_COUNT; k++) {
-    measure_engine_mix(k);
+    measure_engine_mix(k, 0);
   }
+  measure_paces();
+  measure_switches();
   return checks_report("texture_test");
 }

@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The screen's animations: they stay inside the band, the sine is a sine, the fire burns with fuel and dies without. */
+#ifndef M_PI
+#define M_PI 3.14159265358979323846 /* strict C99 on Linux does not have it */
+#endif
+
 #include "check.h"
 #include "ui/viz.h"
 #include <math.h>
@@ -86,6 +90,23 @@ int main(void) {
   CHECK(peak2 > 150 && peak2 < peak1, "the dub is %d, the lub %d", peak2, peak1);
   CHECK(worst <= 6, "the pulse has a jump of %d in a millisecond", worst);
   CHECK(viz_heart(0) == 0 && viz_heart(850) == 0 && viz_heart(851) == viz_heart(1), "the pulse does not repeat every 850 ms");
+  /* a layer's scroll: exact at 100 %, never more than a pixel off, and slower at every pace the train has */
+  for (int step = 1; step <= 12; step++) {
+    long before = 0;
+    for (int pct = 100; pct >= 40; pct -= 10) {
+      uint8_t rest = 0;
+      long sum = 0;
+      for (int i = 0; i < 1000; i++) {
+        int px = viz_scroll(&rest, step, pct);
+        sum += px;
+        CHECK(px * 100 > step * pct - 100 && px * 100 < step * pct + 100, "scroll %d at %d%% moves %d", step, pct, px);
+        CHECK(pct != 100 || px == step, "scroll %d at 100%% moves %d", step, px);
+      }
+      CHECK(sum == 10L * step * pct, "scroll %d at %d%% moved %ld in 1000 frames", step, pct, sum);
+      CHECK(pct == 100 || sum < before, "scroll %d is not slower at %d%%", step, pct);
+      before = sum;
+    }
+  }
   /* the integer square root, for the disc */
   for (int v = 0; v <= 70000; v++) {
     int r = viz_isqrt(v);

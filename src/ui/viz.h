@@ -39,6 +39,10 @@ int viz_wave_y(int col, uint32_t t, int amp, int h);
  * softer dub at 320 ms, each dying away; 0 between the beats. Drives the womb's animation. */
 int viz_heart(uint32_t ms);
 
+/* What a layer that moves `step` pixels a frame moves this frame at pct % of its speed. The part of a pixel that is left
+ * is kept in *rest (0 .. 99, start it at 0), so over the frames every pct has its own speed; at 100 it is always step. */
+int viz_scroll(uint8_t *rest, int step, int pct);
+
 /* floor(sqrt(v)) for 0 <= v <= 2^30, with no division and no float */
 int viz_isqrt(int v);
 

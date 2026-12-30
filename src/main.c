@@ -9,6 +9,8 @@
  *   SELECT   tone: -50 dark .. 0 .. +50 bright (a click is 5)
  *   PRESETS  texture: none, rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder (mixed in with the noise)
  *   ALGORITHM how much texture: 0 .. 100 (a click is 5)
+ *   OCT- OCT+ womb and train only: the heartbeat or the wheels slower / faster, 100 % (as designed) down to 40 % by 10; each
+ *            of the two keeps its own; a button is dark where it can go no further
  *   KEYS     the first eight white keys (F3 .. F4) play scenes: the factory's, or the user's after SEL
  *   SEL      switches between the factory's and the user's scenes
  *   SAVE     then a scene key: store the present sound in that user slot
@@ -51,12 +53,27 @@ typedef struct {
   uint8_t tex_amt; /* 0 .. 100 */
   int8_t tone;     /* -TONE_STEPS .. TONE_STEPS */
   scene_t user[SCENES]; /* the user's scenes; an unused one has colour SCENE_EMPTY */
-  uint8_t wake;         /* index into wake_hours; 0 = off. Last, in what was padding: a save from before still loads (its byte is checked) */
+  uint8_t wake;         /* index into wake_hours; 0 = off */
+  uint8_t pace[2];      /* womb, train: 0 as designed .. TEX_PACES - 1 slowest */
 } saved_t;
-typedef char saved_size_is_unchanged[sizeof(saved_t) == 60 ? 1 : -1];
-#define SAVED_MAGIC 0x46525304u /* "FRS" and a layout version */
-#define EMPTY_SCENE {SCENE_EMPTY, 100, 70, 0, 0, 0}
-#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50, 0, {EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE}, 0}
+#define SAVED_MAGIC 0x46525305u /* "FRS" and a layout version */
+
+/* the layout up to 1.0, before the pace: read once, so an update does not lose the user's scenes */
+typedef struct {
+  uint8_t colour, width, level, texture, tex_amt;
+  int8_t tone;
+} scene4_t;
+typedef struct {
+  uint32_t magic;
+  uint8_t colour, width, level, sleep, texture, tex_amt;
+  int8_t tone;
+  scene4_t user[SCENES];
+  uint8_t wake;
+} saved4_t;
+typedef char saved4_size_is_unchanged[sizeof(saved4_t) == 60 ? 1 : -1];
+#define SAVED4_MAGIC 0x46525304u
+#define EMPTY_SCENE {SCENE_EMPTY, 100, 70, 0, 0, 0, 0}
+#define SAVED_DEFAULT {SAVED_MAGIC, NOISE_COLOUR_PINK, 100, 70, 0, TEX_NONE, 50, 0, {EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE, EMPTY_SCENE}, 0, {0, 0}}
 static saved_t saved = SAVED_DEFAULT;
 
 /* which scene is sounding as it was stored (-1: the settings were turned by hand), and which bank the keys read */
@@ -106,6 +123,13 @@ static int8_t tone_now(void) { /* what the engine is asked: the tone set, bright
   return (int8_t)(t > TONE_STEPS ? TONE_STEPS : t);
 }
 
+/* where the pace of a texture is kept: womb and train have one each, the others none (0) */
+static uint8_t *pace_of(int tex) { return texture_has_pace(tex) ? &saved.pace[tex == TEX_TRAIN] : 0; }
+static int pace_now(void) {
+  const uint8_t *p = pace_of(saved.texture);
+  return p ? *p : 0;
+}
+
 static void publish(int32_t amp_q15) {
   engine_params_t *p = &pbuf[pidx ^ 1];
   p->colour = saved.colour;
@@ -114,12 +138,13 @@ static void publish(int32_t amp_q15) {
   p->texture = saved.texture;
   p->texture_q15 = width_q15(saved.tex_amt);
   p->tone = tone_now();
+  p->pace = pace_now();
   pidx = (uint8_t)(pidx ^ 1);
 }
 
 static int params_differ(int32_t amp_q15) {
   const engine_params_t *p = &pbuf[pidx];
-  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15) || p->texture != saved.texture || p->texture_q15 != width_q15(saved.tex_amt) || p->tone != tone_now();
+  return p->colour != saved.colour || p->width_q15 != width_q15(saved.width) || p->gain_q15 != MUL15(level_gain_q15(saved.level), amp_q15) || p->texture != saved.texture || p->texture_q15 != width_q15(saved.tex_amt) || p->tone != tone_now() || p->pace != pace_now();
 }
 
 /* ---- the screen: 240 x 240. Only what changed is drawn: sending a row costs ~0.3 ms. */
@@ -307,7 +332,8 @@ static spark_t sparks[SPARKS];
 static ripple_t ripples[RIPPLES];
 static uint8_t fly_life[FLIES], flash, ring_age[3], pole_off, far_off;
 static int16_t br_x[5], sea_cache[3 * VIZ_COLS];
-static uint32_t beat_seen;
+static uint32_t womb_ms, womb_at; /* where the drawn heart is in its beat, and when that was */
+static uint8_t womb_first, train_rest[3]; /* the parts of a pixel the train's three layers still owe */
 
 /* a line in animation coordinates, its ends held inside the band */
 static void vline(int x0, int y0, int x1, int y1, uint16_t c) {
@@ -518,7 +544,8 @@ static void anim_stream(int amt, int big, int ndrops, int nmax) {
 /* WOMB: the heart swells with each beat and, on every beat, a ring leaves it and spreads out, fading */
 static void anim_womb(int big) {
   int rmax = viz_h / 4, rmin = rmax * 6 / 10, cy = viz_h / 2, rlim = viz_h / 2 - 1;
-  uint32_t ms = millis();
+  uint32_t ms = millis(), period = (850u * texture_stretch[pace_now()]) >> 8; /* as slow as the sound's; the pulse itself keeps its shape */
+  womb_ms += ms - womb_at, womb_at = ms;
   for (int k = 0; k < 3; k++) {
     if (ring_age[k]) {
       int b = rmax + 2 + ring_age[k] * (rlim - rmax - 2) / 30;
@@ -530,8 +557,8 @@ static void anim_womb(int big) {
       ring_age[k] = ring_age[k] >= 30 ? 0 : (uint8_t)(ring_age[k] + 1);
     }
   }
-  if (ms / 850u != beat_seen) { /* a new beat */
-    beat_seen = ms / 850u;
+  if (womb_first || womb_ms >= period) { /* a new beat */
+    womb_ms = womb_first || womb_ms >= 2 * period ? 0 : womb_ms - period, womb_first = 0;
     for (int k = 0; k < 3; k++) {
       if (!ring_age[k]) {
         ring_age[k] = 1;
@@ -539,7 +566,7 @@ static void anim_womb(int big) {
       }
     }
   }
-  int r = rmin + (rmax - rmin) * viz_heart(ms) / 255;
+  int r = rmin + (rmax - rmin) * viz_heart(womb_ms < 849 ? womb_ms : 849) / 255;
   for (int dy = -rmax; dy <= rmax; dy++) {
     int wd = dy > r || -dy > r ? 0 : viz_isqrt(r * r - dy * dy), old = womb_w[cy + dy];
     if (wd == old) {
@@ -562,7 +589,7 @@ static void anim_womb(int big) {
 
 /* TRAIN: a night ride: far lights, telegraph poles with their wires, and the sleepers under the rails, each at its own speed */
 static void anim_train(int amt, int big) {
-  int step = 4 + amt / 12, yr1 = viz_h * 7 / 10, yr2 = viz_h * 9 / 10, yp = viz_h / 8, th = yr2 - yr1 + 6;
+  int step = 4 + amt / 12, pct = TEX_PACE_PCT(pace_now()), yr1 = viz_h * 7 / 10, yr2 = viz_h * 9 / 10, yp = viz_h / 8, th = yr2 - yr1 + 6;
   (void)big;
   for (int k = 0; k < 4; k++) {
     vrect(far_off + k * 80, viz_h * 5 / 12, 3, 3, BLACK);
@@ -573,9 +600,9 @@ static void anim_train(int amt, int big) {
   for (int k = 0; k < 6; k++) {
     vrect(train_off + k * 48, yr1 - 3, 10, th, BLACK);
   }
-  far_off = (uint8_t)((far_off + 80 - (step + 2) / 3 % 80) % 80);
-  pole_off = (uint8_t)((pole_off + 96 - step * 6 / 10 % 96) % 96);
-  train_off = (uint8_t)((train_off + 48 - step) % 48);
+  far_off = (uint8_t)((far_off + 80 - viz_scroll(&train_rest[0], (step + 2) / 3, pct) % 80) % 80);
+  pole_off = (uint8_t)((pole_off + 96 - viz_scroll(&train_rest[1], step * 6 / 10, pct) % 96) % 96);
+  train_off = (uint8_t)((train_off + 48 - viz_scroll(&train_rest[2], step, pct)) % 48);
   for (int k = 0; k < 4; k++) {
     vrect(far_off + k * 80, viz_h * 5 / 12, 3, 3, RGB(235, 200, 110));
   }
@@ -683,7 +710,7 @@ static void viz_update(int live) {
     for (int i = 0; i < VIZ_FW * VIZ_FHMAX; i++) fire_heat[i] = fire_shown[i] = 0;
     for (int i = 0; i < VIZ_DROPS_MAX; i++) viz_drop_init(&drops[i], &viz_rng, tex == TEX_WIND || tex == TEX_STREAM, viz_h);
     for (int i = 0; i < VIZ_HMAX; i++) womb_w[i] = 0;
-    bolt_on = 0, flash = 0, beat_seen = 0xFFFFFFFFu;
+    bolt_on = 0, flash = 0, womb_first = 1;
     for (int i = 0; i < SPARKS; i++) sparks[i].life = 0;
     for (int i = 0; i < RIPPLES; i++) ripples[i].r = 0;
     for (int i = 0; i < 3; i++) ring_age[i] = 0;
@@ -815,7 +842,7 @@ static void stats_line(int row, const char *label, uint32_t a, const char *mid, 
 
 /* The toast: while a control turns, what it is and its value, big, in the place of the four small values (on the
  * whole-screen view, in the top line). It goes after TOAST_MS. */
-enum { T_NONE, T_COLOUR, T_WIDTH, T_LEVEL, T_SLEEP, T_TONE, T_TEX, T_AMT, T_WAKE };
+enum { T_NONE, T_COLOUR, T_WIDTH, T_LEVEL, T_SLEEP, T_TONE, T_TEX, T_AMT, T_WAKE, T_PACE };
 #define TOAST_MS 1500u
 static uint8_t toast_ctl;
 static uint32_t toast_at;
@@ -857,6 +884,7 @@ static void toast_text(char *label, char *value) {
       cat_int(value, &j, wake_hours[saved.wake], 0), cat(value, &j, " H");
     }
     break;
+  case T_PACE: cat(label, &i, saved.texture == TEX_TRAIN ? "OCT  TRAIN SPEED" : "OCT  HEARTBEAT SPEED"), cat_int(value, &j, TEX_PACE_PCT(pace_now()), 0), cat(value, &j, "%"); break;
   default: break;
   }
 }
@@ -967,11 +995,11 @@ static void draw_controls(void) {
 }
 
 static scene_t capture(void) {
-  scene_t c = {saved.colour, saved.width, saved.level, saved.texture, saved.tex_amt, saved.tone};
+  scene_t c = {saved.colour, saved.width, saved.level, saved.texture, saved.tex_amt, saved.tone, (uint8_t)pace_now()};
   return c;
 }
 static int same(const scene_t *a, const scene_t *b) {
-  return a->colour == b->colour && a->width == b->width && a->level == b->level && a->texture == b->texture && a->tex_amt == b->tex_amt && a->tone == b->tone;
+  return a->colour == b->colour && a->width == b->width && a->level == b->level && a->texture == b->texture && a->tex_amt == b->tex_amt && a->tone == b->tone && a->pace == b->pace;
 }
 
 /* The whole screen but the status rows, from the saved values: at power-on and when night mode lets go. */
@@ -985,8 +1013,25 @@ static void draw_all(void) {
   draw_controls();
 }
 
+/* a save of 1.0 or before: the same settings, at the pace they had. 0: there was one */
+static int load4(void) {
+  saved4_t o;
+  if (settings_load(&o, sizeof o) != 0 || o.magic != SAVED4_MAGIC) {
+    return -1;
+  }
+  saved.magic = SAVED_MAGIC;
+  saved.colour = o.colour, saved.width = o.width, saved.level = o.level, saved.sleep = o.sleep;
+  saved.texture = o.texture, saved.tex_amt = o.tex_amt, saved.tone = o.tone, saved.wake = o.wake;
+  for (int i = 0; i < SCENES; i++) {
+    const scene4_t *s = &o.user[i];
+    saved.user[i] = (scene_t){s->colour, s->width, s->level, s->texture, s->tex_amt, s->tone, 0};
+  }
+  saved.pace[0] = saved.pace[1] = 0;
+  return 0;
+}
+
 void setup(void) {
-  if (settings_load(&saved, sizeof saved) != 0 || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS || saved.texture >= TEX_COUNT || saved.tex_amt > 100 || saved.tone < -TONE_STEPS || saved.tone > TONE_STEPS) {
+  if ((settings_load(&saved, sizeof saved) != 0 && load4() != 0) || saved.magic != SAVED_MAGIC || saved.colour > NOISE_COLOUR_BROWN || saved.width > 100 || saved.level > 100 || saved.sleep >= SLEEP_STEPS || saved.texture >= TEX_COUNT || saved.tex_amt > 100 || saved.tone < -TONE_STEPS || saved.tone > TONE_STEPS) {
     saved = (saved_t)SAVED_DEFAULT;
   }
   for (int i = 0; i < SCENES; i++) {
@@ -996,6 +1041,11 @@ void setup(void) {
   }
   if (saved.wake >= WAKE_STEPS) {
     saved.wake = 0; /* a save from before had padding here */
+  }
+  for (int i = 0; i < 2; i++) {
+    if (saved.pace[i] >= TEX_PACES) {
+      saved.pace[i] = 0;
+    }
   }
   sleeptimer_arm(&timer, saved.sleep);
   wake_init(&wake);
@@ -1150,6 +1200,18 @@ void loop(void) {
     drawn_sleep = -99; /* redraw the bottom row */
   }
   {
+    uint8_t *pace = pace_of(saved.texture);
+    int slower = btn_p(BTN_OCT_DOWN), faster = btn_p(BTN_OCT_UP);
+    if (pace && (slower || faster)) { /* at either end the toast still says where it is */
+      uint8_t next = (uint8_t)clamp_int(*pace + slower - faster, 0, TEX_PACES - 1);
+      if (next != *pace) { /* nothing changed: nothing to write to the flash */
+        *pace = next;
+        dirty = 1, changed_at = now;
+      }
+      toast(T_PACE, now);
+    }
+  }
+  {
     scene_t after = capture();
     if (!same(&before, &after)) {
       cur_scene = -1; /* turned by hand: no longer exactly that scene */
@@ -1183,6 +1245,12 @@ void loop(void) {
       if (!scene_empty(sc)) {
         saved.colour = sc->colour, saved.width = sc->width, saved.level = sc->level;
         saved.texture = sc->texture, saved.tex_amt = sc->tex_amt, saved.tone = sc->tone;
+        if (pace_of(saved.texture)) {
+          *pace_of(saved.texture) = sc->pace;
+        }
+        if (toast_ctl == T_PACE) {
+          toast_ctl = T_NONE; /* it was about the texture that is leaving */
+        }
         dirty = 1, changed_at = now;
         drawn_sleep = -99; /* the texture row */
         if (screen_lit) {
@@ -1237,7 +1305,7 @@ void loop(void) {
     static int8_t bg_was = -1;
     int blink = (now >> 9) & 1, fast = (now >> 7) & 1, dark = night.on && !bright.on && !night_lit(&night, now); /* night mode: dark, but lit with the screen while a touch wakes it */
     for (int b = 0; b < BTN_COUNT; b++) {
-      int on = b == BTN_PLAY ? (play || blink) : b == BTN_SAVE ? (!save_armed || fast) : b == BTN_REC ? (!lock.on || blink) : b == BTN_FX || b == BTN_ARP || b == BTN_SEL || b == BTN_HOME || b == BTN_GLO || b == BTN_EDIT;
+      int on = b == BTN_PLAY ? (play || blink) : b == BTN_SAVE ? (!save_armed || fast) : b == BTN_REC ? (!lock.on || blink) : b == BTN_FX || b == BTN_ARP || b == BTN_SEL || b == BTN_HOME || b == BTN_GLO || b == BTN_EDIT || (texture_has_pace(saved.texture) && ((b == BTN_OCT_DOWN && pace_now() < TEX_PACES - 1) || (b == BTN_OCT_UP && pace_now() > 0)));
       led_button(b, bright.on || (!dark && on));
     }
     if (bright.on) {

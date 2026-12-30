@@ -17,6 +17,7 @@ typedef struct {
   int32_t texture;   /* TEX_NONE, or a texture mixed in with the noise */
   int32_t texture_q15; /* how much of it: 0 only noise .. 32768 only texture (equal power in between) */
   int32_t tone;      /* -TONE_STEPS (dark) .. 0 (as it is) .. +TONE_STEPS (bright) */
+  int32_t pace;      /* womb, train: 0 as designed .. TEX_PACES - 1 slowest; taken up at the next beat */
 } engine_params_t;
 
 #define ENGINE_TAP_LEN 512 /* power of two */

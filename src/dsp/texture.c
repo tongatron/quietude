@@ -6,6 +6,28 @@
 /* Measured by `tests/run.sh --calibrate`: Q15 gains that bring each raw texture to NOISE_RMS. */
 const int32_t texture_gain[TEX_COUNT] = {32768, 70690, 153593, 151306, 21490, 77729, 39674, 102259, 57382, 70498, 54358};
 
+/* 256 * 100 / TEX_PACE_PCT(step), rounded */
+const uint16_t texture_stretch[TEX_PACES] = {256, 284, 320, 366, 427, 512, 640};
+
+/* Measured by `tests/run.sh --calibrate`: fewer beats carry less power, this gives it back (Q15; womb, train). */
+const int32_t texture_pace_gain[2][TEX_PACES] = {
+    {32768, 33389, 33755, 34236, 34749, 35210, 35755},
+    {32768, 32931, 33125, 33308, 33506, 33699, 33896},
+};
+
+int texture_has_pace(int kind) { return kind == TEX_WOMB || kind == TEX_TRAIN; }
+
+void texture_set_pace(texture_t *t, int32_t pace) { t->pace = pace < 0 ? 0 : pace >= TEX_PACES ? TEX_PACES - 1 : pace; }
+
+void texture_start(texture_t *t, int kind, int32_t pace) {
+  texture_set_pace(t, pace);
+  if (texture_has_pace(kind)) {
+    t->beat = 0, t->cycle = 4410; /* the first beat after 0.1 s, when the texture has faded in enough to hear it */
+    t->thump = t->thump_env = t->thump_dc = 0;
+    t->pace_g = texture_pace_gain[kind == TEX_TRAIN][t->pace]; /* nothing sounds yet: no glide needed */
+  }
+}
+
 /* A one-pole low-pass on a Q8 state: a is Q15, 32768 passes everything. */
 static int32_t lp(int32_t *s, int32_t x, int32_t a) {
   *s += MUL15(x - *s, a);
@@ -30,6 +52,7 @@ void texture_init(texture_t *t, uint32_t seed) {
   t->until = 1;
   t->fq[0] = t->fq[1] = 4000;
   t->beat = 0, t->cycle = 37000, t->hit = 0;
+  t->pace = 0, t->stretch = 256, t->pace_g = 32768;
   t->thump = t->thump_env = t->thump_dc = 0;
   for (int i = 0; i < TEX_CRICKET_N; i++) {
     t->cr_ph[i] = 0, t->cr_g[i] = 0, t->cr_on[i] = 0, t->cr_n[i] = 0;
@@ -61,10 +84,11 @@ static void advance(texture_t *t, int kind) {
     t->inc = 9740000u + (uint32_t)t->gust * 24; /* about 100 Hz, wandering a few Hz */
   }
   t->hit = 0;
-  if (kind == TEX_WOMB) { /* a heartbeat about 70 a minute: lub, and dub 0.27 s later */
+  if (kind == TEX_WOMB) { /* a heartbeat about 70 a minute: lub, and dub 0.27 s later. A slower heart rests longer: lub to dub stays */
     if (++t->beat >= t->cycle) {
       t->beat = 0;
-      t->cycle = 35000 + (rnd(&t->g[0]) >> 3); /* 0.79 .. 0.89 s: never quite a metronome */
+      t->stretch = texture_stretch[t->pace];
+      t->cycle = ((35000 + (rnd(&t->g[0]) >> 3)) * t->stretch) >> 8; /* 0.79 .. 0.89 s at step 0: never quite a metronome */
     }
     if (t->beat == 0 || t->beat == 12000) {
       t->thump_env = t->beat == 0 ? 32767 : 21000;
@@ -76,12 +100,14 @@ static void advance(texture_t *t, int kind) {
     t->thump += MUL15(tone - t->thump, 2500); /* rounds the triangle's corners off */
     t->thump_dc += (t->thump * 256 - t->thump_dc + 256) >> 9; /* Q8, rounded: a decaying tone is not centred, take its mean out */
   }
-  if (kind == TEX_TRAIN) { /* the wheels of a car over a rail joint: ta-dum, ... ta-dum, about once a second */
+  if (kind == TEX_TRAIN) { /* the wheels of a car over a rail joint: ta-dum, ... ta-dum, about once a second. A slower train stretches it all */
     if (++t->beat >= t->cycle) {
       t->beat = 0;
-      t->cycle = 40000 + ((uint32_t)t->gust >> 3); /* the speed drifts a little with the gust */
+      t->stretch = texture_stretch[t->pace];
+      t->cycle = ((40000 + ((uint32_t)t->gust >> 3)) * t->stretch) >> 8; /* the speed drifts a little with the gust */
     }
-    t->hit = t->beat == 0 || t->beat == 20000 ? 32767 : t->beat == 5500 || t->beat == 25500 ? 24000 : 0;
+    uint32_t half = (20000u * t->stretch) >> 8, dum = (5500u * t->stretch) >> 8;
+    t->hit = t->beat == 0 || t->beat == half ? 32767 : t->beat == dum || t->beat == half + dum ? 24000 : 0;
   }
   if (kind == TEX_CRICKETS) { /* each chirps 3 or 4 pulses of 14 ms, 29 a second, then rests 0.3 .. 1.4 s */
     static const uint32_t INC[TEX_CRICKET_N] = {418783345u, 477218335u, 448000840u, 506435830u}; /* 4.3, 4.9 | 4.6, 5.2 kHz */
@@ -230,4 +256,14 @@ void texture_frame(texture_t *t, int kind, int32_t *l, int32_t *r) {
   texture_raw(t, kind, l, r);
   *l = MUL15(*l, texture_gain[kind]);
   *r = MUL15(*r, texture_gain[kind]);
+  if (!texture_has_pace(kind)) {
+    t->pace_g = 32768;
+    return;
+  }
+  int32_t d = texture_pace_gain[kind == TEX_TRAIN][t->pace] - t->pace_g;
+  t->pace_g += (d >> 12) + (d > 0 && d < 4096); /* at least 1 a sample, so it arrives: under 0.1 s, no click */
+  if (t->pace_g != 32768) {
+    *l = MUL15(*l, t->pace_g);
+    *r = MUL15(*r, t->pace_g);
+  }
 }

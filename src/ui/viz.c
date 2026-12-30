@@ -84,6 +84,12 @@ int viz_heart(uint32_t ms) {
   return 0;
 }
 
+int viz_scroll(uint8_t *rest, int step, int pct) {
+  int hundredths = *rest + step * pct;
+  *rest = (uint8_t)(hundredths % 100);
+  return hundredths / 100;
+}
+
 int viz_isqrt(int v) {
   int r = 0, bit = 1 << 30;
   if (v < 0) {

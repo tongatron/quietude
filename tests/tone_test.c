@@ -35,7 +35,7 @@ static double response_db(int step, double f) {
 static void engine_level(int colour, int step, double *rms, double *dc_dbfs, double *knee_pct) {
   engine_t e;
   engine_init(&e, 4242);
-  engine_params_t p = {colour, 32768, 32768, TEX_NONE, 0, step};
+  engine_params_t p = {colour, 32768, 32768, TEX_NONE, 0, step, 0};
   int32_t out[512];
   double s = 0, m = 0;
   long n = 0, knee = 0;
@@ -150,7 +150,7 @@ int main(int argc, char **argv) {
   {
     engine_t e;
     engine_init(&e, 9);
-    engine_params_t p = {NOISE_COLOUR_PINK, 32768, 32768, TEX_NONE, 0, TONE_STEPS};
+    engine_params_t p = {NOISE_COLOUR_PINK, 32768, 32768, TEX_NONE, 0, TONE_STEPS, 0};
     int32_t out[512];
     int32_t last = -1;
     for (int b = 0; b < 100; b++) {

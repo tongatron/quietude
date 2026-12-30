@@ -63,6 +63,9 @@ void engine_render(engine_t *e, const engine_params_t *p, int32_t *out, uint32_t
   const int32_t tone_t = clamp(p->tone, -TONE_STEPS, TONE_STEPS) * TONE_ONE;
   const int32_t amt_t = want == e->tex_kind ? clamp(p->texture_q15, 0, 32768) : 0; /* another texture: fade this one out first */
   uint32_t pos = e->tap_pos;
+  if (want == e->tex_kind) {
+    texture_set_pace(&e->tex, p->pace); /* a texture on its way out keeps its own */
+  }
 
   for (uint32_t i = 0; i < frames; i++) {
     e->colour_q8 = engine_approach(e->colour_q8, colour_t, 10); /* 23 ms glides: no zipper noise */
@@ -71,6 +74,7 @@ void engine_render(engine_t *e, const engine_params_t *p, int32_t *out, uint32_t
     e->tex_amt = engine_approach(e->tex_amt, amt_t, 12); /* 93 ms */
     if (e->tex_amt == 0 && e->tex_kind != want) {
       e->tex_kind = want;
+      texture_start(&e->tex, want, p->pace);
     }
     e->tone_q10 = engine_approach(e->tone_q10, tone_t, 11); /* 46 ms */
 

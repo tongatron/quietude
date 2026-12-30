@@ -74,6 +74,7 @@ Quietude is also on two firmware hubs that install it from the browser:
 | **PRESETS** | texture: none, rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder |
 | **EDIT** | gentle wake-up: off, 4 to 10 hours after PLAY; the sound comes back from nothing and grows over 10 minutes (needs a sleep timer) |
 | **ALGORITHM** | texture amount, 0 to 100 % |
+| **OCT−** / **OCT+** | womb and train only: heartbeat or wheels slower / faster, 100 % (as designed) down to 40 %, 10 a press; each keeps its own, and a button is dark at its limit |
 | **White keys F3–F4** | eight scenes: white, pink, brown, rain, sea, wind, fan, fire |
 | **SEL** | factory scenes or your own eight |
 | **SAVE**, then a key | save the sound on that key |

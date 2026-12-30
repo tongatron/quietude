@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Scenes: a sound you can come back to. Eight of the factory's and eight of the user's, on the first eight
- * white keys. A scene is the sound's settings (colour, width, level, texture, tone); the sleep timer is not
+ * white keys. A scene is the sound's settings (colour, width, level, texture, tone, pace); the sleep timer is not
  * part of it. Integer, no platform headers, tested by tests/scenes_test.c. */
 #ifndef QUIETUDE_SCENES_H
 #define QUIETUDE_SCENES_H
@@ -17,6 +17,7 @@ typedef struct {
   uint8_t texture; /* TEX_NONE .. TEX_THUNDER */
   uint8_t tex_amt; /* 0 .. 100 */
   int8_t tone;     /* -TONE_STEPS .. TONE_STEPS */
+  uint8_t pace;    /* womb, train: 0 as designed .. TEX_PACES - 1 slowest; 0 for the others */
 } scene_t;
 
 extern const scene_t scene_factory[SCENES];

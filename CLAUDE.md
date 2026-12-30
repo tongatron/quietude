@@ -68,6 +68,7 @@ All of these are in the tests; a change is done when `tests/run.sh` and `./fm1 b
 | Headroom at full level | no sample on the rail in 10 min of brown mono; < 0.001 % of samples in the soft-clip knee |
 | Soft clip | monotonic, continuous, linear below 24575, never beyond +-32767 |
 | Textures (120 s each) | RMS of every texture and of every mix 0..100 % within 1 dB of `NOISE_RMS`; DC below -60 dBFS; left/right correlation < 0.2 (fan, womb < 0.4: their hum and heartbeat are common); above the soft-clip knee < 0.25 % (a looser limit than the noise: drops and crackles are peaks); rain kurtosis > 4, fire > 3.5, sea swell > 6 dB, wind gusts > 1.5 dB, fan steady (< 1.5 dB, kurtosis < 3); stream kurtosis > 3.6 and steady (< 3 dB); womb > 50 % of its power below 250 Hz, beat moves the 20 ms envelope > 6 dB, regular; train envelope > 4 dB, regular, > 50 % below 250 Hz; crickets tonality > 12 dB in 3.8 .. 6 kHz and a moving envelope; thunder kurtosis > 3.2 and a rumble > 2.5 dB |
+| Pace (womb, train; 100 .. 40 % by 10) | the mean cycle within 1 point of the pace asked; at every pace the limits above for that texture (level, DC, correlation, knee, envelope, regularity, low power); a new pace never cuts a cycle short and its level glides; after a switch from any texture the first beat comes within 0.2 s, at its own pace; the drawn train slows at every step |
 | Tone | centre changes no sample; 100 Hz moves < 1 dB at every step; darkest step < -25 dB at 10 kHz; brightest +6.5..+8.5 dB at 10 kHz; steady in between; RMS within 1 dB of `NOISE_RMS` at colours 0/32/64/96/128 over the whole range (2 dB between the anchors); no DC |
 | Scenes | every factory scene valid, named, distinct; scene keys are white keys, one to one, left to right; empty and corrupt user slots are told apart |
 | Animations | stay inside the 240 x 64 band; the sine within 1 of 127 sin; fire hottest at the bottom, reaches the middle at full fuel, dies with none, lower with less |
@@ -84,14 +85,14 @@ Also, before calling a UI change done: run `./fm1 dev`, look at the emulator, ta
 
 `noise_gain[3]` (raw white, pink, brown to `NOISE_RMS`) and `noise_comp[17]` (the RMS dip of mixing correlated colours,
 and what the DC blocker takes out of brown) are measured. After any change to `src/dsp/`: `tests/run.sh --calibrate`,
-paste the gains, run it again, paste the comp table, run `tests/run.sh`. The calibration measures at the engine output
+paste the gains (`texture_gain` and `texture_pace_gain` go in src/dsp/texture.c), run it again, paste the comp table, run `tests/run.sh`. The calibration measures at the engine output
 because the target is the level you hear, not the level of energy below 7 Hz that no speaker plays.
 
 ## Layout
 
 ```
 firmware.json          name QUIETUDE, version, identity FM-1_37 (+ the minor version's last digit: 1.0 is FM-1_370, 1.1 FM-1_371; 0.x releases used FM-1_95x, which other firmware on The Firmware Hub also use, so it was changed at 1.0; platform/build.py allows only FM-1_ + two digits, and the next minor digit repeats every ten minors: pick another identity before that); usb_audio / trs_midi / midi_clock are off (not used)
-src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, GLO held max bright (white screen, timer big, every light on; excludes night mode), lit buttons that have a function, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, settings
+src/main.c             panel and screen only: PLAY fade, KNOB1 colour (4 a click), KNOB2 width, KNOB3 level, KNOB4 sleep timer, HOME held night mode, REC held key lock, GLO held max bright (white screen, timer big, every light on; excludes night mode), lit buttons that have a function, FX view (animation / bars / whole-screen animation), a toast with the name and value of any control that turns, SELECT tone, white keys scenes, SEL bank, SAVE + key store, PRESETS texture, ALGORITHM texture amount, OCT- / OCT+ womb and train pace, settings (layout 5; `load4` reads the layout of 1.0 and before)
 src/dsp/tone.[ch]      tone: dark low-pass / bright shelf, level compensated per colour (tone_comp, measured)
 src/ui/scenes.[ch]      8 factory + 8 user scenes on the first eight white keys (tests/scenes_test.c)
 ARP screen        (main.c) three presses: audio() time per block against the 5805 us a block lasts (average, maximum, blocks too slow); the screen (time to draw a frame with micros(), longest pass of loop() before a save); off. The emulator's micros() reads 0: the figures come from the chip
@@ -100,7 +101,7 @@ src/ui/viz.[ch]        the animations of FX (fire, rain, sea, wind, fan, stream,
 src/ui/keylock.[ch]    key lock: REC held 2 s (tests/keylock_test.c)
 src/ui/night.[ch]       night mode: HOME held 1 s toggles, a touch lights the screen 5 s (tests/night_test.c)
 src/dsp/wakeup.[ch]    gentle wake-up (EDIT): 4..10 h after PLAY the sound returns from nothing, grows over 10 min, tone +6 steps; counts millis(); needs a sleep timer (tests/wakeup_test.c)
-src/dsp/texture.[ch]   rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder: Q8, matched to NOISE_RMS by texture_gain (measured)
+src/dsp/texture.[ch]   rain, sea, wind, fan, fire, stream, womb, train, crickets, thunder: Q8, matched to NOISE_RMS by texture_gain (measured); womb and train have a pace (texture_set_pace, matched by texture_pace_gain, measured)
 src/dsp/sleeptimer.[ch] sleep timer: steps, countdown, last-minute fade gain (tests/sleeptimer_test.c)
 src/dsp/noise.[ch]     xorshift32 white; Kellet pink (Q8); leaky-integrator brown; colour mix with level matching
 src/dsp/engine.[ch]    stereo pair, glides, DC blocker, mid/side width, soft clip, a tap for the spectrum
